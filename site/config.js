@@ -55,5 +55,17 @@ export const PLATFORMS = [
     privateLabel: "🔒 historique privé",
     notListedHint: "Pas dans la liste ? Tape ton gamertag exact, avec le #1234 s'il en a un.",
   },
+  {
+    id: "fortnite",
+    label: "Fortnite",
+    placeholder: "Ton pseudo Epic Games",
+    help: "Battle Royale uniquement (Créatif, LEGO, Festival… ne sont pas publiés par Epic). Statistiques publiques requises.",
+    available: true,
+    searchable: false,
+    privateLabel: "🔒 stats privées",
+    // Compte Epic = toutes les plateformes : en cas de doublon avec PlayStation ou Xbox, on garde le maximum.
+    tracksWholeGame: true,
+    note: "Battle Royale uniquement",
+  },
   { id: "riot", label: "League of Legends", placeholder: "Riot ID (Nom#TAG)", available: false },
 ];

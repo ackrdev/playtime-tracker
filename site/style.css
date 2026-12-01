@@ -12,6 +12,7 @@
   --pf-psn: #00a888;
   --pf-xbox: #d28e05;
   --pf-riot: #e24d8b;
+  --pf-fortnite: #0aac23;
   --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
   --ok: #4cc38a;
   --error: #ff6b6b;
@@ -253,6 +254,7 @@ footer { padding-bottom: 40px; font-size: .85rem; }
 }
 .tab-count { font-variant-numeric: tabular-nums; color: var(--muted); font-size: .8rem; }
 .pf-chip.dim { opacity: .45; }
+.games-note { margin: 4px 0 0; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--accent) 8%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent); }
 
 /* ---------- Animation d'entrée ---------- */
 body.intro-playing { overflow: hidden; }

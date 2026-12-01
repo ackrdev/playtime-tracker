@@ -446,7 +446,8 @@ function renderGames() {
         chip.className = "pf-chip" + (gameTab !== "all" && id !== gameTab ? " dim" : "");
         chip.style.setProperty("--pf", `var(--pf-${id})`);
         const label = platformById[id]?.label || id;
-        chip.title = `${label} : ${h1(minutes)} h`;
+        const note = platformById[id]?.note;
+        chip.title = `${label} : ${h1(minutes)} h${note ? ` (${note})` : ""}`;
         const text = document.createElement("span");
         text.className = "chip-text";
         text.textContent = several ? `${label} ${fmt(hours(minutes))} h` : label;
@@ -459,6 +460,14 @@ function renderGames() {
   );
   $("#games-more").textContent =
     list.length > GAMES_SHOWN ? `${list.length - GAMES_SHOWN} autres jeux — utilise le filtre pour les retrouver.` : "";
+
+  // Explique le calcul quand un même jeu est compté à la fois par une console et par le compte du jeu.
+  const overlaps = allGames.filter((g) => g.launcher > 0 && g.tracker > 0).map((g) => g.name);
+  $("#games-note").hidden = !overlaps.length || gameTab !== "all";
+  $("#games-note").textContent = overlaps.length
+    ? `${overlaps.join(", ")} : le compte du jeu compte déjà le temps joué sur toutes les plateformes. ` +
+      "Pour ne pas compter deux fois, on garde la valeur la plus haute entre ce compte et la somme des plateformes, au lieu de les additionner."
+    : "";
 }
 
 function renderStatuses(accounts, outcomes) {
@@ -472,7 +481,8 @@ function renderStatuses(accounts, outcomes) {
       if (o.status === "fulfilled") {
         div.className = "status ok";
         const n = o.value.games.length;
-        div.textContent = `✓ ${label} « ${o.value.account.name} » : ${n} jeu${n > 1 ? "x" : ""} joué${n > 1 ? "s" : ""}`;
+        const note = platformById[a.platform].note;
+        div.textContent = `✓ ${label} « ${o.value.account.name} » : ${n} jeu${n > 1 ? "x" : ""} joué${n > 1 ? "s" : ""}${note ? ` (${note})` : ""}`;
       } else {
         div.className = "status error";
         const shown = a.row?.querySelector("input").value.trim() || a.user;
@@ -523,9 +533,14 @@ async function run(accounts) {
 // ---------- Démo (?demo dans l'URL) : données fictives, sans relais ----------
 
 function demoData(platform, user) {
-  const names = ["Portal 2", "Hades", "Stardew Valley", "Counter-Strike 2", "Elden Ring", "Celeste", "Factorio"];
+  const names = ["Portal 2", "Hades", "Stardew Valley", "Fortnite", "Elden Ring", "Celeste", "Overwatch 2"];
   let seed = [...user].reduce((s, c) => s + c.charCodeAt(0), 0);
   const rand = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
+  // Les comptes « jeu entier » (Fortnite, Overwatch) ne renvoient que leur jeu.
+  const whole = { fortnite: "Fortnite", overwatch: "Overwatch 2" }[platform];
+  if (whole) {
+    return Promise.resolve({ platform, account: { id: user, name: user }, games: [{ id: "1", name: whole, minutes: 40000 + Math.round(rand() * 60000) }] });
+  }
   return new Promise((resolve) =>
     setTimeout(() => resolve({
       platform,

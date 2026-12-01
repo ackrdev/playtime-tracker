@@ -10,5 +10,6 @@ ALLOWED_ORIGINS = "https://ackrdev.github.io,http://localhost:8080"
 #   npx wrangler secret put STEAM_API_KEY
 #   npx wrangler secret put PSN_NPSSO   (jeton NPSSO d'un compte PSN, à renouveler ~ tous les 2 mois)
 #   npx wrangler secret put OPENXBL_API_KEY   (clé créée sur https://xbl.io)
+#   npx wrangler secret put FORTNITE_API_KEY   (clé gratuite sur https://fortnite-api.com)
 #   npx wrangler secret put RAWG_API_KEY   (clé gratuite sur https://rawg.io/apidocs, pour les genres)
 # ou dans le tableau de bord Cloudflare : Workers > playtime-tracker-relay > Settings > Variables and Secrets
