@@ -1,4 +1,5 @@
 import { RELAY_URL, PLATFORMS } from "./config.js?v=__VERSION__";
+import { platformIcon } from "./icons.js?v=__VERSION__";
 
 const $ = (sel) => document.querySelector(sel);
 const platformById = Object.fromEntries(PLATFORMS.map((p) => [p.id, p]));
@@ -24,6 +25,8 @@ function addRow(platform = "steam", user = "") {
   const sync = () => {
     const p = platformById[select.value];
     input.placeholder = p.placeholder;
+    row.querySelector(".pf-icon")?.remove();
+    row.querySelector(".select-wrap").prepend(platformIcon(p.id));
     clearSelection(row);
   };
   select.addEventListener("change", sync);
@@ -259,8 +262,8 @@ function aggregate(results) {
     const platform = platformById[r.platform];
     const label = platform?.label || r.platform;
     const accountMinutes = r.games.reduce((s, g) => s + g.minutes, 0);
-    byPlatform.set(label, (byPlatform.get(label) || 0) + accountMinutes);
-    byAccount.push({ label: `${r.account.name} · ${label}`, minutes: accountMinutes });
+    byPlatform.set(r.platform, (byPlatform.get(r.platform) || 0) + accountMinutes);
+    byAccount.push({ label: r.account.name, platform: r.platform, minutes: accountMinutes });
 
     for (const g of r.games) {
       // Même jeu sur plusieurs comptes ou plateformes → fusionné par nom.
@@ -270,7 +273,7 @@ function aggregate(results) {
       if (platform?.tracksWholeGame) entry.tracker += g.minutes;
       else entry.launcher += g.minutes;
       entry.minutes = Math.max(entry.launcher, entry.tracker);
-      entry.platforms.add(label);
+      entry.platforms.add(r.platform);
       entry.icon ||= g.icon;
       byGame.set(key, entry);
     }
@@ -281,7 +284,7 @@ function aggregate(results) {
   const sortDesc = (arr) => arr.sort((a, b) => b.minutes - a.minutes);
   return {
     total,
-    byPlatform: sortDesc([...byPlatform].map(([label, minutes]) => ({ label, minutes }))),
+    byPlatform: sortDesc([...byPlatform].map(([id, minutes]) => ({ label: platformById[id]?.label || id, platform: id, minutes }))),
     byAccount: sortDesc(byAccount),
     byGame: sortDesc([...byGame.values()]),
   };
@@ -350,6 +353,22 @@ async function renderGenres(games) {
 
 // ---------- Affichage ----------
 
+// Le total défile jusqu'à sa valeur (sauf si l'utilisateur préfère moins d'animations).
+function countUp(el, target) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches || target < 10) {
+    el.textContent = fmt(target);
+    return;
+  }
+  const start = performance.now();
+  const duration = 1200;
+  const step = (now) => {
+    const t = Math.min(1, (now - start) / duration);
+    el.textContent = fmt(Math.round(target * (1 - Math.pow(1 - t, 3))));
+    if (t < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
 function renderBars(container, items) {
   const max = Math.max(1, ...items.map((i) => i.minutes));
   container.replaceChildren(
@@ -357,7 +376,13 @@ function renderBars(container, items) {
       const row = document.createElement("div");
       row.className = "bar";
       row.innerHTML = `<span class="bar-label"></span><span class="bar-track"><span class="bar-fill"></span></span><span class="bar-value"></span>`;
-      row.querySelector(".bar-label").textContent = i.label;
+      const label = row.querySelector(".bar-label");
+      label.textContent = i.label;
+      if (i.platform) {
+        label.prepend(platformIcon(i.platform));
+        row.style.setProperty("--bar", `var(--pf-${i.platform})`);
+        row.title = platformById[i.platform]?.label || "";
+      }
       row.querySelector(".bar-fill").style.width = `${(i.minutes / max) * 100}%`;
       row.querySelector(".bar-value").textContent = `${fmt(hours(i.minutes))} h`;
       return row;
@@ -378,7 +403,14 @@ function renderGames() {
       if (g.icon) img.src = g.icon;
       else img.remove();
       tr.querySelector(".game span").textContent = g.name;
-      tr.children[1].textContent = [...g.platforms].join(", ");
+      for (const id of g.platforms) {
+        const chip = document.createElement("span");
+        chip.className = "pf-chip";
+        chip.style.setProperty("--pf", `var(--pf-${id})`);
+        chip.title = platformById[id]?.label || id;
+        chip.append(platformIcon(id), platformById[id]?.label || id);
+        tr.children[1].append(chip);
+      }
       tr.children[2].textContent = fmt(Math.round((g.minutes / 60) * 10) / 10);
       return tr;
     }),
@@ -393,6 +425,8 @@ function renderStatuses(accounts, outcomes) {
       const a = accounts[i];
       const div = document.createElement("div");
       const label = platformById[a.platform].label;
+      div.style.setProperty("--pf", `var(--pf-${a.platform})`);
+      queueMicrotask(() => div.prepend(platformIcon(a.platform)));
       if (o.status === "fulfilled") {
         div.className = "status ok";
         const n = o.value.games.length;
@@ -429,7 +463,7 @@ async function run(accounts) {
     const results = outcomes.filter((o) => o.status === "fulfilled").map((o) => o.value);
     const data = aggregate(results);
 
-    $("#total-hours").textContent = fmt(hours(data.total));
+    countUp($("#total-hours"), hours(data.total));
     $("#total-sub").textContent =
       `${data.byGame.length} jeux · ${results.length} compte${results.length > 1 ? "s" : ""} · ≈ ${fmt(Math.round(data.total / 60 / 24))} jours`;
     renderBars($("#by-platform"), data.byPlatform);
