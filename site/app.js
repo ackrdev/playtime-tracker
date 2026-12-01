@@ -218,6 +218,26 @@ function accountsToHash(accounts) {
   return "#" + params.toString();
 }
 
+// Derniers comptes cherchés, gardés dans ce navigateur seulement (rien côté serveur).
+const SAVED_KEY = "playtime-tracker:accounts";
+
+function saveAccounts(accounts) {
+  try {
+    localStorage.setItem(SAVED_KEY, accountsToHash(accounts));
+  } catch {
+    // navigation privée ou stockage bloqué : tant pis
+  }
+}
+
+function savedAccounts() {
+  try {
+    const params = new URLSearchParams((localStorage.getItem(SAVED_KEY) || "").slice(1));
+    return [...params].filter(([p, u]) => platformById[p]?.available && u).map(([platform, user]) => ({ platform, user }));
+  } catch {
+    return [];
+  }
+}
+
 // ---------- Récupération ----------
 
 async function fetchAccount({ platform, user }) {
@@ -265,6 +285,67 @@ function aggregate(results) {
     byAccount: sortDesc(byAccount),
     byGame: sortDesc([...byGame.values()]),
   };
+}
+
+// ---------- Genres (RAWG via le relais) ----------
+
+const GENRE_GAMES = 45; // jeux les plus joués dont on cherche le genre
+const GENRE_BATCH = 15; // limite du relais par appel
+let genresRun = 0;
+
+async function fetchGenres(names) {
+  if (DEMO) {
+    const pool = [["Action", "Aventure"], ["RPG"], ["Indépendant", "Plateforme"], ["Tir"], ["Stratégie", "Simulation"]];
+    return Object.fromEntries(names.map((n, i) => [n, pool[i % pool.length]]));
+  }
+  const batches = [];
+  for (let i = 0; i < names.length; i += GENRE_BATCH) batches.push(names.slice(i, i + GENRE_BATCH));
+  const responses = await Promise.all(
+    batches.map(async (batch) => {
+      const params = new URLSearchParams();
+      batch.forEach((n) => params.append("g", n));
+      const res = await fetch(`${RELAY_URL}/api/genres?${params}`);
+      if (!res.ok) throw new Error(`Erreur ${res.status}`);
+      return (await res.json()).genres;
+    }),
+  );
+  return Object.assign({}, ...responses);
+}
+
+async function renderGenres(games) {
+  const run = ++genresRun;
+  const card = $("#genres-card");
+  const top = games.filter((g) => g.minutes > 0).slice(0, GENRE_GAMES);
+  if (!top.length) return (card.hidden = true);
+
+  let genres;
+  try {
+    genres = await fetchGenres(top.map((g) => g.name));
+  } catch {
+    card.hidden = true; // genres indisponibles : on n'affiche simplement pas la carte
+    return;
+  }
+  if (run !== genresRun) return; // une recherche plus récente a été lancée entre-temps
+
+  // Un jeu à plusieurs genres partage ses heures à parts égales entre eux.
+  const byGenre = new Map();
+  let classified = 0;
+  for (const g of top) {
+    const list = genres[g.name] || [];
+    if (!list.length) continue;
+    classified += g.minutes;
+    for (const genre of list) byGenre.set(genre, (byGenre.get(genre) || 0) + g.minutes / list.length);
+  }
+  if (!byGenre.size) return (card.hidden = true);
+
+  const total = games.reduce((s, g) => s + g.minutes, 0);
+  const items = [...byGenre].map(([label, minutes]) => ({ label, minutes })).sort((a, b) => b.minutes - a.minutes);
+  renderBars($("#by-genre"), items.slice(0, 10));
+  const share = Math.round((classified / Math.max(1, total)) * 100);
+  $("#genres-note").textContent =
+    `Basé sur ${share} % de tes heures (tes ${top.length} jeux les plus joués). ` +
+    "Un jeu à plusieurs genres partage ses heures entre eux. Genres fournis par RAWG.";
+  card.hidden = false;
 }
 
 // ---------- Affichage ----------
@@ -329,6 +410,7 @@ function renderStatuses(accounts, outcomes) {
 async function run(accounts) {
   if (!accounts.length) return;
   history.replaceState(null, "", location.pathname + location.search + accountsToHash(accounts));
+  if (!DEMO) saveAccounts(accounts);
 
   const button = $("#submit");
   button.disabled = true;
@@ -354,6 +436,7 @@ async function run(accounts) {
     renderBars($("#by-account"), data.byAccount);
     allGames = data.byGame;
     renderGames();
+    renderGenres(data.byGame);
   } finally {
     button.disabled = false;
     button.textContent = "Calculer mes heures";
@@ -405,9 +488,24 @@ $("#accounts-form").addEventListener("submit", (e) => {
 });
 $("#game-filter").addEventListener("input", renderGames);
 $("#share").addEventListener("click", async () => {
-  await navigator.clipboard.writeText(location.href);
-  $("#share").textContent = "Lien copié ✓";
-  setTimeout(() => ($("#share").textContent = "Copier le lien de partage"), 2000);
+  const button = $("#share");
+  const url = location.href;
+  // Téléphone : feuille de partage du système (WhatsApp, Discord…) ; ordinateur : copie du lien.
+  if (navigator.share && matchMedia("(pointer: coarse)").matches) {
+    try {
+      await navigator.share({ title: "Mes heures de jeu", text: `${$("#total-hours").textContent} heures de jeu au total`, url });
+      return;
+    } catch (err) {
+      if (err.name === "AbortError") return;
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    button.textContent = "Lien copié ✓";
+  } catch {
+    prompt("Copie ce lien :", url);
+  }
+  setTimeout(() => (button.textContent = "Partager mes heures"), 2000);
 });
 
 if (!RELAY_URL && !DEMO) {
@@ -421,5 +519,8 @@ if (initial.length) {
   initial.forEach((a) => addRow(a.platform, a.user));
   submit();
 } else {
-  addRow();
+  // Visite suivante : on pré-remplit les comptes déjà cherchés, sans lancer la recherche.
+  const saved = DEMO ? [] : savedAccounts();
+  if (saved.length) saved.forEach((a) => addRow(a.platform, a.user));
+  else addRow();
 }

@@ -3,6 +3,7 @@
 // { platform, account: { id, name, avatar, url }, games: [{ id, name, minutes, icon }] }
 
 import { SourceError } from "./errors.js";
+import { handleGenres } from "./genres.js";
 import steam from "./sources/steam.js";
 import overwatch from "./sources/overwatch.js";
 import psn from "./sources/psn.js";
@@ -42,6 +43,15 @@ export async function handle(request, env, ctx) {
   const match = url.pathname.match(/^\/api\/([a-z0-9-]+)(\/search)?$/);
   if (url.pathname === "/" || url.pathname === "/api") {
     return json({ sources: Object.keys(SOURCES) }, 200, cors);
+  }
+  if (url.pathname === "/api/genres") {
+    try {
+      return json(await handleGenres(url, env, ctx), 200, cors);
+    } catch (err) {
+      if (err instanceof SourceError) return json({ error: err.message, code: err.code }, err.status, cors);
+      console.error(err);
+      return json({ error: "Erreur inattendue", code: "internal" }, 502, cors);
+    }
   }
   if (!match) return json({ error: "Route inconnue", code: "not_found" }, 404, cors);
 

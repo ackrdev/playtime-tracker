@@ -33,12 +33,18 @@
         <div class="total-value" id="total-hours">0</div>
         <div class="total-label">heures de jeu au total</div>
         <div class="total-sub" id="total-sub"></div>
-        <button type="button" id="share" class="secondary">Copier le lien de partage</button>
+        <button type="button" id="share" class="secondary">Partager mes heures</button>
       </div>
 
       <div class="grid">
         <div class="card"><h2>Par plateforme</h2><div id="by-platform" class="bars"></div></div>
         <div class="card"><h2>Par compte</h2><div id="by-account" class="bars"></div></div>
+      </div>
+
+      <div class="card" id="genres-card" hidden>
+        <h2>Par genre</h2>
+        <div id="by-genre" class="bars"></div>
+        <p class="muted small" id="genres-note"></p>
       </div>
 
       <div class="card">
