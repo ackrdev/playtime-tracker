@@ -28,7 +28,9 @@ async function callXbl(path, env, init = {}) {
   }
   if (res.status === 429) throw new SourceError("rate_limited", "Trop de recherches Xbox en ce moment, réessaie dans une heure", 429);
   if (res.status >= 500) throw new SourceError("upstream", "Les serveurs Xbox ne répondent pas, réessaie plus tard", 502);
-  const body = await res.json().catch(() => null);
+  const raw = await res.json().catch(() => null);
+  // OpenXBL enveloppe ses réponses : { content: {...}, code }
+  const body = raw && typeof raw === "object" && "content" in raw ? raw.content : raw;
   return { status: res.status, body };
 }
 
@@ -160,7 +162,7 @@ async function search(query, env) {
 const shape = (v, depth = 0) =>
   Array.isArray(v)
     ? [v.length, v.length ? shape(v[0], depth + 1) : null]
-    : v && typeof v === "object" && depth < 3
+    : v && typeof v === "object" && depth < 4
       ? Object.fromEntries(Object.entries(v).slice(0, 25).map(([k, x]) => [k, shape(x, depth + 1)]))
       : typeof v;
 
