@@ -5,6 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Playtime Tracker — toutes tes heures de jeu</title>
   <meta name="description" content="Tape tes pseudos de jeu, obtiens le total de tes heures par plateforme, compte et jeu.">
+  <script>
+    // Thème choisi au dernier passage (avant l'affichage, pour éviter un flash)
+    try { const t = localStorage.getItem("theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch {}
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap">
@@ -31,8 +35,10 @@
   <div class="bg-deco" aria-hidden="true"></div>
 
   <div class="page">
+    <main>
     <section class="hero">
       <header>
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Passer en thème clair"></button>
         <div class="brand">
           <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
             <rect width="32" height="32" rx="8" fill="var(--accent)"/>
@@ -64,8 +70,8 @@
       </section>
     </section>
 
-    <main id="results" hidden>
-      <div id="statuses" class="area-status"></div>
+    <section id="results" hidden aria-label="Résultats">
+      <div id="statuses" class="area-status" role="status" aria-live="polite"></div>
 
       <div class="card total area-total">
         <div class="total-value" id="total-hours">0</div>
@@ -109,6 +115,7 @@
         <p class="muted" id="games-more"></p>
         <p class="muted small games-note" id="games-note" hidden></p>
       </div>
+    </section>
     </main>
 
     <footer>

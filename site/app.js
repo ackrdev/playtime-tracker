@@ -364,6 +364,52 @@ async function renderGenres(games) {
 
 // ---------- Affichage ----------
 
+// Squelettes affichés pendant la recherche, à la place des résultats précédents.
+function renderSkeletons(accounts) {
+  const sk = (cls = "") => {
+    const span = document.createElement("span");
+    span.className = `skel ${cls}`;
+    return span;
+  };
+  $("#statuses").replaceChildren(
+    ...accounts.map((a) => {
+      const div = document.createElement("div");
+      div.className = "status pending";
+      div.append(platformIcon(a.platform), `${platformById[a.platform].label} « ${a.row?.querySelector("input").value.trim() || a.user} »…`, sk());
+      return div;
+    }),
+  );
+  $("#total-hours").replaceChildren(sk("skel-total"));
+  $("#total-sub").textContent = "";
+  $("#stat-tiles").replaceChildren(...Array.from({ length: 4 }, () => sk("skel-tile")));
+  $("#platform-share").hidden = true;
+  for (const id of ["#by-platform", "#by-account"]) $(id).replaceChildren(...[90, 65, 40].map((w) => Object.assign(sk("skel-line"), { style: `width:${w}%` })));
+  $("#podium").replaceChildren(
+    ...Array.from({ length: 5 }, () => {
+      const li = document.createElement("li");
+      li.className = "podium-item";
+      li.append(sk("skel-cover"), Object.assign(sk("skel-line"), { style: "width:60%;margin:14px 12px" }), Object.assign(sk("skel-line"), { style: "width:40%;margin:0 12px 16px" }));
+      return li;
+    }),
+  );
+  $("#game-tabs").replaceChildren();
+  $("#games").replaceChildren(
+    ...Array.from({ length: 5 }, () => {
+      const tr = document.createElement("tr");
+      tr.className = "skel-row";
+      for (const w of [55, 35, 20]) {
+        const td = document.createElement("td");
+        td.append(Object.assign(sk("skel-line"), { style: `width:${w}%;margin:0` }));
+        tr.append(td);
+      }
+      return tr;
+    }),
+  );
+  $("#games-more").textContent = "";
+  $("#games-note").hidden = true;
+  $("#genres-card").hidden = true;
+}
+
 // Barre de répartition : une couleur par plateforme, dans l'ordre fixe des plateformes (jamais selon le rang).
 function renderShare(byPlatform) {
   const sum = byPlatform.reduce((acc, p) => acc + p.minutes, 0);
@@ -378,7 +424,12 @@ function renderShare(byPlatform) {
       seg.style.setProperty("--bar", `var(--pf-${p.platform})`);
       seg.dataset.tip = `${p.label} : ${pct(p.minutes, sum)} · ${fmt(hours(p.minutes))} h`;
       seg.tabIndex = 0;
-      if (p.minutes / sum >= 0.12) seg.textContent = pct(p.minutes, sum);
+      if (p.minutes / sum >= 0.12) {
+        const label = document.createElement("span");
+        label.className = "share-label";
+        label.textContent = pct(p.minutes, sum);
+        seg.append(label);
+      }
       return seg;
     }),
   );
@@ -613,7 +664,8 @@ async function run(accounts) {
   button.disabled = true;
   button.textContent = "Recherche en cours…";
   $("#results").hidden = false;
-  $("#statuses").innerHTML = `<div class="status">Interrogation des plateformes…</div>`;
+  renderSkeletons(accounts);
+  $("#recap").disabled = $("#share").disabled = true;
 
   try {
     const outcomes = await Promise.allSettled(accounts.map(fetchAccount));
@@ -642,6 +694,7 @@ async function run(accounts) {
   } finally {
     button.disabled = false;
     button.textContent = "Calculer mes heures";
+    $("#recap").disabled = $("#share").disabled = false;
   }
 }
 
@@ -781,6 +834,34 @@ $("#accounts-form").addEventListener("submit", (e) => {
   submit();
 });
 $("#game-filter").addEventListener("input", renderGames);
+// ---------- Thème clair / sombre ----------
+
+const SUN = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+const MOON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" fill="currentColor"/></svg>';
+
+function currentTheme() {
+  return document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+}
+
+function syncThemeButton() {
+  const light = currentTheme() === "light";
+  const btn = $("#theme-toggle");
+  btn.innerHTML = light ? MOON : SUN;
+  btn.setAttribute("aria-label", light ? "Passer en thème sombre" : "Passer en thème clair");
+  btn.title = btn.getAttribute("aria-label");
+}
+
+$("#theme-toggle").addEventListener("click", () => {
+  const next = currentTheme() === "light" ? "dark" : "light";
+  document.documentElement.dataset.theme = next;
+  try {
+    localStorage.setItem("theme", next);
+  } catch {}
+  syncThemeButton();
+});
+matchMedia("(prefers-color-scheme: light)").addEventListener("change", syncThemeButton);
+syncThemeButton();
+
 $("#recap").addEventListener("click", () =>
   openRecap({ ...recapData, platforms: PLATFORMS, url: location.host + location.pathname.replace(/\/$/, "") }),
 );

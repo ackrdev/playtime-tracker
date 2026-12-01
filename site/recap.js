@@ -12,8 +12,15 @@ const PAD = 80;
 const fmt = (n) => n.toLocaleString("fr-FR").replace(/\u202f/g, "\u00a0");
 const hours = (minutes) => Math.round(minutes / 60);
 
+// L'image garde toujours les couleurs du thème sombre, quel que soit le thème du site.
+const DARK = {
+  "--bg": "#0f1117", "--card": "#181b24", "--border": "#2a2f3d", "--text": "#e8eaf0", "--muted": "#8b91a3",
+  "--accent": "#338ced", "--accent-2": "#00a888",
+  "--pf-steam": "#338ced", "--pf-overwatch": "#e76624", "--pf-psn": "#00a888", "--pf-xbox": "#d28e05", "--pf-riot": "#e24d8b", "--pf-fortnite": "#0aac23",
+};
+
 function css(name, fallback) {
-  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
+  return DARK[name] || fallback;
 }
 
 function roundRect(ctx, x, y, w, h, r) {
