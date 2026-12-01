@@ -59,7 +59,7 @@ export const PLATFORMS = [
     id: "fortnite",
     label: "Fortnite",
     placeholder: "Ton pseudo Epic Games",
-    help: "Battle Royale uniquement (Créatif, LEGO, Festival… ne sont pas publiés par Epic). Statistiques publiques requises.",
+    help: "Battle Royale uniquement, temps passé en partie, depuis fin 2019 : Créatif, LEGO, Festival, Rocket Racing et Sauver le monde ne sont pas publiés par Epic. Pour un total complet, ajoute aussi ton compte PlayStation ou Xbox. Statistiques publiques requises.",
     available: true,
     searchable: false,
     privateLabel: "🔒 stats privées",
