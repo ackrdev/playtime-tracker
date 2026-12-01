@@ -3,13 +3,14 @@
 // inexportable. On ne dessine donc que du texte, des formes et les logos des plateformes.
 
 import { platformPath } from "./icons.js?v=__VERSION__";
+import { t, LOCALE } from "./i18n.js?v=__VERSION__";
 
 const W = 1080;
 const H = 1350;
 const PAD = 80;
 
 // Espace insécable normale : l'espace fine du français est absente de certaines polices sur canvas.
-const fmt = (n) => n.toLocaleString("fr-FR").replace(/\u202f/g, "\u00a0");
+const fmt = (n) => n.toLocaleString(LOCALE).replace(/\u202f/g, "\u00a0");
 const hours = (minutes) => Math.round(minutes / 60);
 
 // L'image garde toujours les couleurs du thème sombre, quel que soit le thème du site.
@@ -113,7 +114,7 @@ export async function drawRecap({ total, byPlatform, byGame, genres, platforms, 
   ctx.textBaseline = "alphabetic";
   ctx.fillStyle = c.muted;
   ctx.font = `600 28px ${body}`;
-  ctx.fillText("MES HEURES DE JEU", PAD, 230);
+  ctx.fillText(t("recap.kicker"), PAD, 230);
 
   const totalText = fmt(hours(total));
   ctx.font = `700 190px ${display}`;
@@ -125,14 +126,14 @@ export async function drawRecap({ total, byPlatform, byGame, genres, platforms, 
   ctx.fillText(totalText, PAD - 6, 410);
   ctx.font = `500 52px ${display}`;
   ctx.fillStyle = c.accent2;
-  ctx.fillText("heures", PAD + tw + 18, 410);
+  ctx.fillText(t("recap.hours"), PAD + tw + 18, 410);
 
   const games = byGame.filter((g) => g.minutes > 0);
   ctx.font = `400 32px ${body}`;
   ctx.fillStyle = c.muted;
   const days = Math.round(total / 60 / 24);
   ctx.fillText(
-    `≈ ${fmt(days)} jour${days > 1 ? "s" : ""} · ${fmt(games.length)} jeu${games.length > 1 ? "x" : ""} · ${byPlatform.length} plateforme${byPlatform.length > 1 ? "s" : ""}`,
+    t("recap.sub", days, games.length, byPlatform.length),
     PAD,
     470,
   );
@@ -169,7 +170,7 @@ export async function drawRecap({ total, byPlatform, byGame, genres, platforms, 
     const label = platforms.find((q) => q.id === p.platform)?.label || p.platform;
     ctx.fillText(label, lx + 44, ly);
     ctx.fillStyle = c.muted;
-    const value = `${fmt(hours(p.minutes))} h · ${Math.round((p.minutes / sum) * 100)} %`;
+    const value = `${fmt(hours(p.minutes))} h · ${Math.round((p.minutes / sum) * 100)}${LOCALE === "fr-FR" ? "\u00a0%" : "%"}`;
     ctx.textAlign = "right";
     ctx.fillText(value, lx + barW / 2 - 30, ly);
     ctx.textAlign = "left";
@@ -180,7 +181,7 @@ export async function drawRecap({ total, byPlatform, byGame, genres, platforms, 
   let y = barY + 80 + legendRows * 46 + 40;
   ctx.fillStyle = c.muted;
   ctx.font = `600 28px ${body}`;
-  ctx.fillText("MES JEUX LES PLUS JOUÉS", PAD, y);
+  ctx.fillText(t("recap.top"), PAD, y);
   y += 30;
   const top = games.slice(0, 5);
   const rowH = 72;
@@ -222,7 +223,7 @@ export async function drawRecap({ total, byPlatform, byGame, genres, platforms, 
   if (genres?.length) {
     ctx.font = `400 30px ${body}`;
     ctx.fillStyle = c.muted;
-    const label = "Genres favoris : ";
+    const label = t("recap.genres");
     ctx.fillText(label, PAD, y + 30);
     ctx.fillStyle = c.text;
     ctx.font = `600 30px ${body}`;
@@ -232,7 +233,7 @@ export async function drawRecap({ total, byPlatform, byGame, genres, platforms, 
   // Pied
   ctx.fillStyle = c.muted;
   ctx.font = `400 26px ${body}`;
-  const lead = "Calcule les tiennes : ";
+  const lead = t("recap.cta");
   ctx.fillText(lead, PAD, H - 44);
   const leadW = ctx.measureText(lead).width;
   ctx.fillStyle = c.accent;
@@ -248,7 +249,7 @@ export async function openRecap(data) {
   const img = dialog.querySelector("img");
   const status = dialog.querySelector(".recap-status");
   img.removeAttribute("src");
-  status.textContent = "Création de l'image…";
+  status.textContent = t("recap.creating");
   dialog.showModal();
 
   const canvas = await drawRecap(data);
@@ -257,7 +258,7 @@ export async function openRecap(data) {
   img.src = objectUrl;
   status.textContent = "";
 
-  const file = new File([blob], "mes-heures-de-jeu.png", { type: "image/png" });
+  const file = new File([blob], t("recap.file"), { type: "image/png" });
   const download = dialog.querySelector(".recap-download");
   download.href = objectUrl;
   download.download = file.name;
@@ -266,7 +267,7 @@ export async function openRecap(data) {
   share.hidden = !(navigator.canShare && navigator.canShare({ files: [file] }));
   share.onclick = async () => {
     try {
-      await navigator.share({ files: [file], title: "Mes heures de jeu", text: `${fmt(hours(data.total))} heures de jeu au total 🎮` });
+      await navigator.share({ files: [file], title: t("share.title"), text: t("recap.shareText", fmt(hours(data.total))) });
     } catch {
       // partage annulé
     }

@@ -52,6 +52,7 @@
     <section class="hero">
       <header>
         <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Passer en thème clair"></button>
+        <button type="button" class="lang-toggle" id="lang-toggle" data-i18n-aria-label="lang.switch" data-i18n-title="lang.switch">EN</button>
         <div class="brand">
           <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
             <rect width="32" height="32" rx="8" fill="var(--accent)"/>
@@ -60,70 +61,70 @@
           </svg>
           <span>Playtime Tracker</span>
         </div>
-        <h1>Toutes tes heures de jeu,<br><span class="hl">en un seul total.</span></h1>
-        <p>Tape tes pseudos Steam, PlayStation, Xbox, Overwatch ou Fortnite : on additionne tout, par plateforme, par compte et par jeu.</p>
+        <h1><span data-i18n="hero.title1">Toutes tes heures de jeu,</span><br><span class="hl" data-i18n="hero.title2">en un seul total.</span></h1>
+        <p data-i18n="hero.lead">Tape tes pseudos Steam, PlayStation, Xbox, Overwatch ou Fortnite : on additionne tout, par plateforme, par compte et par jeu.</p>
         <ul class="hero-points">
-          <li>Aucun compte à créer</li>
-          <li>Seulement tes pseudos</li>
-          <li>Lien à partager</li>
+          <li data-i18n="hero.p1">Aucun compte à créer</li>
+          <li data-i18n="hero.p2">Seulement tes pseudos</li>
+          <li data-i18n="hero.p3">Lien à partager</li>
         </ul>
         <div class="hero-platforms" id="hero-platforms"></div>
       </header>
 
       <section class="card form-card">
-        <h2>Tes comptes</h2>
+        <h2 data-i18n="form.title">Tes comptes</h2>
         <form id="accounts-form">
           <div id="accounts" class="accounts-list"></div>
           <div class="actions">
-            <button type="button" id="add-account" class="secondary">+ Ajouter un compte</button>
-            <button type="submit" id="submit">Calculer mes heures</button>
+            <button type="button" id="add-account" class="secondary" data-i18n="form.add">+ Ajouter un compte</button>
+            <button type="submit" id="submit" data-i18n="form.submit">Calculer mes heures</button>
           </div>
         </form>
         <p id="relay-warning" class="notice" hidden></p>
       </section>
     </section>
 
-    <section id="results" hidden aria-label="Résultats">
+    <section id="results" hidden aria-label="Résultats" data-i18n-aria-label="card.results">
       <div id="statuses" class="area-status" role="status" aria-live="polite"></div>
 
       <div class="card total area-total">
         <div class="total-value" id="total-hours">0</div>
-        <div class="total-label">heures de jeu au total</div>
+        <div class="total-label" data-i18n="total.label">heures de jeu au total</div>
         <div class="total-sub" id="total-sub"></div>
         <div class="stat-tiles" id="stat-tiles"></div>
         <div class="total-actions">
-          <button type="button" id="recap">Créer mon image récap</button>
-          <button type="button" id="share" class="secondary">Partager le lien</button>
+          <button type="button" id="recap" data-i18n="total.recap">Créer mon image récap</button>
+          <button type="button" id="share" class="secondary" data-i18n="total.share">Partager le lien</button>
         </div>
       </div>
 
       <div class="card area-platform">
-        <h2>Par plateforme</h2>
+        <h2 data-i18n="card.platform">Par plateforme</h2>
         <div class="share" id="platform-share"></div>
         <div id="by-platform" class="bars"></div>
         <p class="muted small dedup-note" id="platform-note" hidden></p>
       </div>
 
       <div class="card area-top">
-        <h2>Tes jeux les plus joués</h2>
+        <h2 data-i18n="card.top">Tes jeux les plus joués</h2>
         <ol class="podium" id="podium"></ol>
       </div>
-      <div class="card area-account"><h2>Par compte</h2><div id="by-account" class="bars"></div></div>
+      <div class="card area-account"><h2 data-i18n="card.account">Par compte</h2><div id="by-account" class="bars"></div></div>
 
       <div class="card area-genre" id="genres-card" hidden>
-        <h2>Par genre</h2>
+        <h2 data-i18n="card.genre">Par genre</h2>
         <div id="by-genre" class="bars"></div>
         <p class="muted small" id="genres-note"></p>
       </div>
 
       <div class="card area-games">
         <div class="games-head">
-          <h2>Par jeu</h2>
-          <input type="search" id="game-filter" placeholder="Filtrer les jeux…">
+          <h2 data-i18n="card.games">Par jeu</h2>
+          <input type="search" id="game-filter" placeholder="Filtrer les jeux…" data-i18n-placeholder="games.filter" data-i18n-aria-label="games.filter">
         </div>
         <div class="tabs" id="game-tabs" role="tablist" aria-label="Plateforme"></div>
         <table>
-          <thead><tr><th>Jeu</th><th>Plateformes</th><th class="num">Heures</th></tr></thead>
+          <thead><tr><th data-i18n="games.th.game">Jeu</th><th data-i18n="games.th.platforms">Plateformes</th><th class="num" data-i18n="games.th.hours">Heures</th></tr></thead>
           <tbody id="games"></tbody>
         </table>
         <p class="muted" id="games-more"></p>
@@ -133,16 +134,16 @@
       <div class="card area-compare" id="compare-card">
         <div class="compare-head">
           <div>
-            <h2>Comparer avec un ami</h2>
-            <p class="muted small">Ajoute ses pseudos : totaux face à face, jeux en commun, qui domine sur chacun.</p>
+            <h2 data-i18n="compare.title">Comparer avec un ami</h2>
+            <p class="muted small" data-i18n="compare.lead">Ajoute ses pseudos : totaux face à face, jeux en commun, qui domine sur chacun.</p>
           </div>
-          <button type="button" id="compare-open">Comparer avec un ami</button>
+          <button type="button" id="compare-open" data-i18n="compare.open">Comparer avec un ami</button>
         </div>
         <form id="friend-form" hidden>
           <div id="friend-accounts" class="accounts-list"></div>
           <div class="actions">
-            <button type="button" id="add-friend-account" class="secondary">+ Ajouter un compte</button>
-            <button type="submit" id="compare-submit">Comparer</button>
+            <button type="button" id="add-friend-account" class="secondary" data-i18n="form.add">+ Ajouter un compte</button>
+            <button type="submit" id="compare-submit" data-i18n="compare.submit">Comparer</button>
           </div>
         </form>
         <div id="compare-errors" class="area-status"></div>
@@ -152,25 +153,25 @@
     </main>
 
     <footer>
-      <p class="muted">Seules les données publiques des plateformes sont utilisées. Les heures sont mises en cache 1 h.</p>
+      <p class="muted" data-i18n="footer">Seules les données publiques des plateformes sont utilisées. Les heures sont mises en cache 1 h.</p>
     </footer>
   </div>
 
-  <dialog id="recap-dialog" aria-label="Ton récap en image">
-    <form method="dialog" class="recap-close-form"><button class="recap-close secondary" aria-label="Fermer">✕</button></form>
+  <dialog id="recap-dialog" aria-label="Ton récap en image" data-i18n-aria-label="recap.dialog">
+    <form method="dialog" class="recap-close-form"><button class="recap-close secondary" aria-label="Fermer" data-i18n-aria-label="recap.close">✕</button></form>
     <p class="recap-status muted"></p>
     <img alt="Récap de tes heures de jeu">
     <div class="recap-actions">
-      <a class="button recap-download">Télécharger l'image</a>
-      <button type="button" class="recap-share secondary" hidden>Partager l'image</button>
+      <a class="button recap-download" data-i18n="recap.download">Télécharger l'image</a>
+      <button type="button" class="recap-share secondary" hidden data-i18n="recap.shareImg">Partager l'image</button>
     </div>
   </dialog>
 
   <template id="account-row">
     <div class="account-row">
-      <span class="select-wrap"><select name="platform" aria-label="Plateforme"></select></span>
-      <input name="user" type="text" autocomplete="off" spellcheck="false" aria-label="Pseudo">
-      <button type="button" class="remove" aria-label="Retirer ce compte">✕</button>
+      <span class="select-wrap"><select name="platform" aria-label="Plateforme" data-i18n-aria-label="form.platform"></select></span>
+      <input name="user" type="text" autocomplete="off" spellcheck="false" aria-label="Pseudo" data-i18n-aria-label="form.user">
+      <button type="button" class="remove" aria-label="Retirer ce compte" data-i18n-aria-label="form.remove">✕</button>
       <small class="help"></small>
       <div class="picker" hidden></div>
     </div>

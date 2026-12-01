@@ -1,6 +1,7 @@
 import { RELAY_URL, PLATFORMS } from "./config.js?v=__VERSION__";
 import { platformIcon, glyphIcon, GLYPH_NAMES, PLATFORM_ICON_IDS } from "./icons.js?v=__VERSION__";
 import { openRecap } from "./recap.js?v=__VERSION__";
+import { t, pt, genre, relayError, applyStatic, switchLanguage, LANG, LOCALE } from "./i18n.js?v=__VERSION__";
 
 // Comptes et résultats des deux joueurs (comparaison)
 let myAccounts = [];
@@ -17,15 +18,16 @@ const DEMO = new URLSearchParams(location.search).has("demo");
 const GAMES_SHOWN = 50;
 
 const hours = (minutes) => Math.round(minutes / 60);
-const fmt = (n) => n.toLocaleString("fr-FR");
+const fmt = (n) => n.toLocaleString(LOCALE);
 
 // ---------- Formulaire ----------
 
 function addRow(platform = "steam", user = "", list = $("#accounts")) {
   const row = $("#account-row").content.firstElementChild.cloneNode(true);
+  applyStatic(row);
   const select = row.querySelector("select");
   for (const p of PLATFORMS) {
-    const opt = new Option(p.available ? p.label : `${p.label} (bientôt)`, p.id);
+    const opt = new Option(p.available ? p.label : t("form.soon", p.label), p.id);
     opt.disabled = !p.available;
     select.add(opt);
   }
@@ -34,7 +36,7 @@ function addRow(platform = "steam", user = "", list = $("#accounts")) {
   input.value = user;
   const sync = () => {
     const p = platformById[select.value];
-    input.placeholder = p.placeholder;
+    input.placeholder = pt(p.id, "placeholder") || "";
     row.querySelector(".pf-icon")?.remove();
     row.querySelector(".select-wrap").prepend(platformIcon(p.id));
     clearSelection(row);
@@ -66,7 +68,7 @@ function readAccounts(list = $("#accounts")) {
 
 const regionName = (() => {
   try {
-    const names = new Intl.DisplayNames(["fr"], { type: "region" });
+    const names = new Intl.DisplayNames([LANG], { type: "region" });
     return (code) => (code ? names.of(code) : null);
   } catch {
     return (code) => code;
@@ -77,7 +79,7 @@ function clearSelection(row) {
   delete row.dataset.id;
   delete row.dataset.noSearch;
   const p = platformById[row.querySelector("select").value];
-  row.querySelector(".help").textContent = p.help || "";
+  row.querySelector(".help").textContent = pt(p.id, "help") || "";
   hidePicker(row);
 }
 
@@ -100,13 +102,13 @@ function selectAccount(row, account) {
     img.className = "mini-avatar";
     help.append(img);
   }
-  help.append(`✓ Compte sélectionné : ${account.name}`);
+  help.append(t("account.selected", account.name));
   if (account.url) {
     const link = document.createElement("a");
     link.href = account.url;
     link.target = "_blank";
     link.rel = "noopener";
-    link.textContent = "voir le profil";
+    link.textContent = t("account.profile");
     help.append(" · ", link);
   }
   hidePicker(row);
@@ -146,14 +148,14 @@ async function steamFriendMatches(query) {
     .flat()
     .filter((f) => norm(f.name).includes(q) && !seen.has(f.id) && seen.add(f.id))
     .sort((a, b) => (norm(a.name) === q ? -1 : 0) - (norm(b.name) === q ? -1 : 0))
-    .map((f) => ({ ...f, gamesPublic: f.profilePublic, badge: "ton ami Steam" }));
+    .map((f) => ({ ...f, gamesPublic: f.profilePublic, badge: t("cand.steamFriend") }));
 }
 
 async function searchAccounts(platform, query) {
   if (DEMO) return demoSearch(query);
   const res = await fetch(`${RELAY_URL}/api/${platform}/search?q=${encodeURIComponent(query)}`);
   const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw Object.assign(new Error(body.error || `Erreur ${res.status}`), { code: body.code });
+  if (!res.ok) throw Object.assign(new Error(relayError(platform, body.code, body.error) || t("error.http", res.status)), { code: body.code });
   return body;
 }
 
@@ -167,11 +169,11 @@ function candidateButton(row, c, platform) {
   else img.remove();
   btn.querySelector(".cand-name").textContent = c.name;
   btn.querySelector(".cand-meta").textContent =
-    [...(c.details || []), regionName(c.country), c.createdYear && `compte créé en ${c.createdYear}`].filter(Boolean).join(" · ") || "—";
+    [...(c.details || []), regionName(c.country), c.createdYear && t("cand.created", c.createdYear)].filter(Boolean).join(" · ") || "—";
   btn.querySelector(".cand-badge").textContent = c.gamesPublic
-    ? c.badge || `${fmt(c.gameCount)} jeux`
-    : platform.privateLabel || "🔒 privé";
-  btn.title = c.gamesPublic ? "Choisir ce compte" : "Ce compte est privé : ses heures ne pourront pas être lues";
+    ? c.badge || t("cand.games", fmt(c.gameCount))
+    : pt(platform.id, "privateLabel") || t("cand.private");
+  btn.title = c.gamesPublic ? t("cand.choose") : t("cand.isPrivate");
   btn.addEventListener("click", () => {
     selectAccount(row, c);
     continueIfReady(row);
@@ -184,12 +186,12 @@ async function showPicker(row) {
   // Comptes de l'ami : même liste, mais à la troisième personne (« son compte », « son profil »…)
   const friend = Boolean(row.closest("#friend-accounts"));
   const forFriend = (text) =>
-    !friend || !text ? text : text.replace(/\bton\b/g, "son").replace(/\bTon\b/g, "Son").replace(/\btes\b/g, "ses").replace(/\btape\b/gi, (m) => (m[0] === "T" ? "Tape" : "tape"));
+    !friend || !text || LANG !== "fr" ? (friend && text && LANG === "en" ? text.replace(/\byour\b/g, "their").replace(/\bYour\b/g, "Their") : text) : text.replace(/\bton\b/g, "son").replace(/\bTon\b/g, "Son").replace(/\btes\b/g, "ses").replace(/\btape\b/gi, (m) => (m[0] === "T" ? "Tape" : "tape"));
   const platform = row.querySelector("select").value;
   const query = row.querySelector("input").value.trim();
   const picker = row.querySelector(".picker");
   picker.hidden = false;
-  picker.innerHTML = `<p class="muted">Recherche des comptes « ${escapeHtml(query)} »…</p>`;
+  picker.innerHTML = `<p class="muted">${escapeHtml(t("picker.searching", query))}</p>`;
 
   let data;
   const [searched, fromFriends] = await Promise.all([
@@ -219,12 +221,12 @@ async function showPicker(row) {
 
   if (data.unavailable) {
     // Recherche bloquée par la plateforme : compte trouvé par le nom d'URL proposé, sinon « essayer quand même ».
-    title.textContent = `La recherche par pseudo ${p.label} est momentanément bloquée par ${p.label}.`;
+    title.textContent = t("picker.blocked", p.label);
     const parts = [title];
     if (data.results.length) {
       const sub = document.createElement("p");
       sub.className = "small";
-      sub.textContent = forFriend(`Ce compte correspond à « ${query} » comme nom d'URL de profil. C'est le bon ?`);
+      sub.textContent = t(friend ? "picker.vanityFriend" : "picker.vanity", query);
       const list = document.createElement("div");
       list.className = "candidates";
       list.append(...data.results.map((c) => candidateButton(row, c, p)));
@@ -233,7 +235,7 @@ async function showPicker(row) {
       const retry = document.createElement("button");
       retry.type = "button";
       retry.className = "secondary";
-      retry.textContent = `Essayer quand même avec « ${query} »`;
+      retry.textContent = t("picker.retry", query);
       retry.addEventListener("click", () => {
         row.dataset.noSearch = "1";
         hidePicker(row);
@@ -243,30 +245,30 @@ async function showPicker(row) {
     }
     const hint = document.createElement("p");
     hint.className = "muted small";
-    hint.textContent = forFriend(p.notListedHint || "");
+    hint.textContent = forFriend(pt(p.id, "notListedHint") || "");
     parts.push(hint);
     picker.replaceChildren(...parts);
     return true;
   }
 
   if (!data.results.length) {
-    title.textContent = `Aucun compte ${p.label} trouvé pour « ${query} ». Vérifie l'orthographe.`;
+    title.textContent = t("picker.none", p.label, query);
     const hint = document.createElement("p");
     hint.className = "muted small";
-    hint.textContent = forFriend(p.notListedHint || "");
+    hint.textContent = forFriend(pt(p.id, "notListedHint") || "");
     picker.replaceChildren(title, hint);
     return true;
   }
-  title.textContent = friend ? "Lequel est son compte ?" : "Lequel est ton compte ?";
-  if (data.fromFriends) title.textContent += " (tes amis Steam en premier)";
+  title.textContent = t(friend ? "picker.whichFriend" : "picker.which");
+  if (data.fromFriends) title.textContent += t("picker.friendsFirst");
   const list = document.createElement("div");
   list.className = "candidates";
   list.append(...data.results.map((c) => candidateButton(row, c, p)));
   const note = document.createElement("p");
   note.className = "muted small";
   note.textContent = [
-    data.total > data.results.length && `${fmt(data.total)} comptes portent ce nom.`,
-    forFriend(p.notListedHint),
+    data.total > data.results.length && t("picker.total", fmt(data.total)),
+    forFriend(pt(p.id, "notListedHint")),
   ].filter(Boolean).join(" ");
   picker.replaceChildren(title, list, note);
   return true;
@@ -346,7 +348,7 @@ async function fetchAccount({ platform, user }) {
   if (DEMO) return demoData(platform, user);
   const res = await fetch(`${RELAY_URL}/api/${platform}?user=${encodeURIComponent(user)}`);
   const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(body.error || `Erreur ${res.status}`);
+  if (!res.ok) throw new Error(relayError(platform, body.code, body.error) || t("error.http", res.status));
   return body;
 }
 
@@ -441,7 +443,7 @@ async function fetchGenres(names) {
       const params = new URLSearchParams();
       batch.forEach((n) => params.append("g", n));
       const res = await fetch(`${RELAY_URL}/api/genres?${params}`);
-      if (!res.ok) throw new Error(`Erreur ${res.status}`);
+      if (!res.ok) throw new Error(t("error.http", res.status));
       return (await res.json()).genres;
     }),
   );
@@ -475,13 +477,13 @@ async function renderGenres(games) {
   if (!byGenre.size) return (card.hidden = true);
 
   const total = games.reduce((s, g) => s + g.minutes, 0);
-  const items = [...byGenre].map(([label, minutes]) => ({ label, minutes })).sort((a, b) => b.minutes - a.minutes);
-  recapData.genres = items.map((i) => i.label).filter((g) => g !== "Indépendant");
+  const items = [...byGenre].map(([label, minutes]) => ({ label: genre(label), minutes, raw: label })).sort((a, b) => b.minutes - a.minutes);
+  recapData.genres = items.filter((i) => i.raw !== "Indépendant").map((i) => i.label);
+  for (const i of items) delete i.raw;
   renderBars($("#by-genre"), items.slice(0, 10));
   const share = Math.round((classified / Math.max(1, total)) * 100);
   $("#genres-note").textContent =
-    `Basé sur ${share} % de tes heures (tes ${top.length} jeux les plus joués). ` +
-    "Un jeu à plusieurs genres partage ses heures entre eux.";
+    t("genres.note", share, top.length);
   card.hidden = false;
 }
 
@@ -498,7 +500,7 @@ function renderSkeletons(accounts) {
     ...accounts.map((a) => {
       const div = document.createElement("div");
       div.className = "status pending";
-      div.append(platformIcon(a.platform), `${platformById[a.platform].label} « ${a.row?.querySelector("input").value.trim() || a.user} »…`, sk());
+      div.append(platformIcon(a.platform), t("status.pending", platformById[a.platform].label, a.row?.querySelector("input").value.trim() || a.user), sk());
       return div;
     }),
   );
@@ -576,10 +578,10 @@ function renderStats(data) {
   const days = data.total / 60 / 24;
   const films = Math.round(data.total / 120); // film moyen ≈ 2 h
   $("#stat-tiles").replaceChildren(
-    statTile(fmt(Math.round(days)), `jour${Math.round(days) > 1 ? "s" : ""} entiers`),
-    statTile(fmt(games.length), `jeu${games.length > 1 ? "x" : ""} joué${games.length > 1 ? "s" : ""}`),
-    statTile(fmt(over100), "jeux à plus de 100 h"),
-    statTile(fmt(films), "films de 2 h"),
+    statTile(fmt(Math.round(days)), t("stats.days", Math.round(days))),
+    statTile(fmt(games.length), t("stats.games", games.length)),
+    statTile(fmt(over100), t("stats.over100")),
+    statTile(fmt(films), t("stats.films")),
   );
 }
 
@@ -620,7 +622,7 @@ function renderPodium(games, total) {
       body.querySelector(".podium-name").textContent = g.name;
       body.querySelector(".podium-hours").textContent = `${fmt(hours(g.minutes))} h`;
       const meta = body.querySelector(".podium-meta");
-      meta.append(`${pct(g.minutes, total)} de ton temps`);
+      meta.append(t("podium.share", pct(g.minutes, total)));
       for (const id of g.platforms) meta.append(platformIcon(id));
       li.append(body);
       return li;
@@ -646,7 +648,8 @@ function countUp(el, target) {
 
 const pct = (part, whole) => {
   const v = (part / Math.max(1, whole)) * 100;
-  return v >= 10 ? `${Math.round(v)} %` : `${fmt(Math.round(v * 10) / 10)} %`;
+  const sign = LANG === "fr" ? "\u00a0%" : "%"; // 29 % en français, 29% en anglais
+  return v >= 10 ? `${Math.round(v)}${sign}` : `${fmt(Math.round(v * 10) / 10)}${sign}`;
 };
 
 function renderBars(container, items, { whole } = {}) {
@@ -668,9 +671,9 @@ function renderBars(container, items, { whole } = {}) {
       row.dataset.tip = [
         `${i.label} : ${h1(i.minutes)} h`,
         pct(i.minutes, sum),
-        i.games != null && `${i.games} jeu${i.games > 1 ? "x" : ""}`,
+        i.games != null && t("bar.games", i.games),
       ].filter(Boolean).join(" · ") +
-        (deduped ? ` — ${h1(i.raw)} h sur le compte, dont ${h1(i.raw - i.minutes)} h déjà comptées par tes autres plateformes` : "");
+        (deduped ? t("bar.dedup", h1(i.raw), h1(i.raw - i.minutes)) : "");
       if (deduped) label.append(Object.assign(document.createElement("span"), { className: "dedup-mark", textContent: "*" }));
       row.tabIndex = 0;
       row.querySelector(".bar-value").textContent = `${fmt(hours(i.minutes))} h`;
@@ -688,7 +691,7 @@ function renderTabs() {
   const counts = new Map();
   for (const g of allGames) for (const id of g.platforms) counts.set(id, (counts.get(id) || 0) + 1);
   if (gameTab !== "all" && !counts.has(gameTab)) gameTab = "all";
-  const tabs = [["all", "Toutes", allGames.length], ...PLATFORMS.filter((p) => counts.has(p.id)).map((p) => [p.id, p.label, counts.get(p.id)])];
+  const tabs = [["all", t("games.all"), allGames.length], ...PLATFORMS.filter((p) => counts.has(p.id)).map((p) => [p.id, p.label, counts.get(p.id)])];
   $("#game-tabs").hidden = tabs.length <= 2; // une seule plateforme : les onglets n'apportent rien
   $("#game-tabs").replaceChildren(
     ...tabs.map(([id, label, n]) => {
@@ -732,7 +735,7 @@ function renderGames() {
         chip.className = "pf-chip" + (gameTab !== "all" && id !== gameTab ? " dim" : "");
         chip.style.setProperty("--pf", `var(--pf-${id})`);
         const label = platformById[id]?.label || id;
-        const note = platformById[id]?.note;
+        const note = pt(id, "note");
         // Info-bulle maison : immédiate au survol, et au tap sur téléphone (focus).
         chip.dataset.tip = `${label} : ${h1(minutes)} h${note ? ` · ${note}` : ""}`;
         chip.tabIndex = 0;
@@ -748,14 +751,13 @@ function renderGames() {
     }),
   );
   $("#games-more").textContent =
-    list.length > GAMES_SHOWN ? `${list.length - GAMES_SHOWN} autres jeux — utilise le filtre pour les retrouver.` : "";
+    list.length > GAMES_SHOWN ? t("games.more", list.length - GAMES_SHOWN) : "";
 
   // Explique le calcul quand un même jeu est compté à la fois par une console et par le compte du jeu.
   const overlaps = allGames.filter((g) => g.launcher > 0 && g.tracker > 0).map((g) => g.name);
   $("#games-note").hidden = !overlaps.length || gameTab !== "all";
   $("#games-note").textContent = overlaps.length
-    ? `${overlaps.join(", ")} : le compte du jeu compte déjà le temps joué sur toutes les plateformes. ` +
-      "Pour ne pas compter deux fois, on garde la valeur la plus haute entre ce compte et la somme des plateformes, au lieu de les additionner."
+    ? t("games.overlap", overlaps.join(", "))
     : "";
 }
 
@@ -770,12 +772,11 @@ function renderStatuses(accounts, outcomes) {
       if (o.status === "fulfilled") {
         div.className = "status ok";
         const n = o.value.games.length;
-        const note = platformById[a.platform].note;
-        div.textContent = `✓ ${label} « ${o.value.account.name} » : ${n} jeu${n > 1 ? "x" : ""} joué${n > 1 ? "s" : ""}${note ? ` (${note})` : ""}`;
+        div.textContent = t("status.ok", label, o.value.account.name, n, pt(a.platform, "note"));
       } else {
         div.className = "status error";
         const shown = a.row?.querySelector("input").value.trim() || a.user;
-        div.textContent = `✕ ${label} « ${shown} » : ${o.reason.message}`;
+        div.textContent = t("status.err", label, shown, o.reason.message);
       }
       return div;
     }),
@@ -790,7 +791,7 @@ async function run(accounts) {
 
   const button = $("#submit");
   button.disabled = true;
-  button.textContent = "Recherche en cours…";
+  button.textContent = t("form.searching");
   $("#results").hidden = false;
   renderSkeletons(accounts);
   $("#recap").disabled = $("#share").disabled = true;
@@ -808,14 +809,13 @@ async function run(accounts) {
 
     countUp($("#total-hours"), hours(data.total));
     $("#total-sub").textContent =
-      `sur ${results.length} compte${results.length > 1 ? "s" : ""}`;
+      t("total.sub", results.length);
     Object.assign(recapData, { total: data.total, byPlatform: data.byPlatform, byGame: data.byGame, genres: [] });
     renderShare(data.byPlatform);
     const deduped = data.byPlatform.filter((p) => p.raw - p.minutes >= 30).map((p) => p.label);
     $("#platform-note").hidden = !deduped.length;
     $("#platform-note").textContent = deduped.length
-      ? `* ${deduped.join(", ")} : seules les heures que tes autres plateformes n'ont pas déjà comptées sont ajoutées, ` +
-        "pour que la somme des plateformes soit égale au grand total. Survole la ligne pour voir le détail."
+      ? t("platform.note", deduped.join(", "))
       : "";
     renderBars($("#by-platform"), data.byPlatform);
     renderStats(data);
@@ -829,7 +829,7 @@ async function run(accounts) {
     renderCompare();
   } finally {
     button.disabled = false;
-    button.textContent = "Calculer mes heures";
+    button.textContent = t("form.submit");
     $("#recap").disabled = $("#share").disabled = false;
   }
 }
@@ -842,7 +842,7 @@ async function runFriend(accounts) {
   updateHash();
   const button = $("#compare-submit");
   button.disabled = true;
-  button.textContent = "Recherche en cours…";
+  button.textContent = t("form.searching");
   $("#compare-result").hidden = false;
   $("#compare-result").replaceChildren(Object.assign(document.createElement("span"), { className: "skel", style: "height:180px" }));
   try {
@@ -856,7 +856,7 @@ async function runFriend(accounts) {
       ...failed.map(([o, a]) => {
         const div = document.createElement("div");
         div.className = "status error";
-        div.append(platformIcon(a.platform), `✕ ${platformById[a.platform].label} « ${a.row?.querySelector("input").value.trim() || a.user} » : ${o.reason.message}`);
+        div.append(platformIcon(a.platform), t("status.err", platformById[a.platform].label, a.row?.querySelector("input").value.trim() || a.user, o.reason.message));
         return div;
       }),
     );
@@ -865,7 +865,7 @@ async function runFriend(accounts) {
     renderCompare();
   } finally {
     button.disabled = false;
-    button.textContent = "Comparer";
+    button.textContent = t("compare.submit");
   }
 }
 
@@ -897,9 +897,9 @@ function renderCompare() {
   const head = document.createElement("div");
   head.className = "vs-head";
   head.innerHTML = `
-    <div class="vs-side me"><span class="vs-name"></span><strong class="vs-total"></strong><span class="vs-unit">heures</span></div>
+    <div class="vs-side me"><span class="vs-name"></span><strong class="vs-total"></strong><span class="vs-unit">${t("compare.hours")}</span></div>
     <div class="vs-badge" aria-hidden="true">VS</div>
-    <div class="vs-side friend"><span class="vs-name"></span><strong class="vs-total"></strong><span class="vs-unit">heures</span></div>`;
+    <div class="vs-side friend"><span class="vs-name"></span><strong class="vs-total"></strong><span class="vs-unit">${t("compare.hours")}</span></div>`;
   head.querySelector(".me .vs-name").textContent = meName;
   head.querySelector(".me .vs-total").textContent = fmt(hours(me.total));
   head.querySelector(".friend .vs-name").textContent = themName;
@@ -910,18 +910,18 @@ function renderCompare() {
   tug.className = "vs-tug";
   tug.setAttribute("role", "img");
   const meShare = Math.round((me.total / sum) * 100);
-  tug.setAttribute("aria-label", `${meName} ${meShare} %, ${themName} ${100 - meShare} %`);
+  tug.setAttribute("aria-label", `${meName} ${pct(me.total, sum)}, ${themName} ${pct(them.total, sum)}`);
   tug.innerHTML = `<span class="me"></span><span class="friend"></span>`;
   tug.children[0].style.flexGrow = String(me.total);
   tug.children[1].style.flexGrow = String(them.total);
-  tug.children[0].dataset.tip = `${meName} : ${meShare} %`;
-  tug.children[1].dataset.tip = `${themName} : ${100 - meShare} %`;
+  tug.children[0].dataset.tip = `${meName} : ${pct(me.total, sum)}`;
+  tug.children[1].dataset.tip = `${themName} : ${pct(them.total, sum)}`;
 
   const verdict = document.createElement("p");
   verdict.className = "vs-verdict";
   const diff = Math.abs(hours(me.total) - hours(them.total));
   verdict.textContent =
-    diff === 0 ? "Égalité parfaite !" : me.total > them.total ? `${meName} a joué ${fmt(diff)} h de plus.` : `${themName} a joué ${fmt(diff)} h de plus.`;
+    diff === 0 ? t("compare.tie") : t("compare.more", me.total > them.total ? meName : themName, fmt(diff));
 
   // Statistiques face à face
   const playedMe = me.byGame.filter((g) => g.minutes > 0);
@@ -929,13 +929,13 @@ function renderCompare() {
   const stats = document.createElement("div");
   stats.className = "vs-stats";
   stats.append(
-    sideStat("jeux joués", playedMe.length, playedThem.length),
-    sideStat("jeux à plus de 100 h", playedMe.filter((g) => g.minutes >= 6000).length, playedThem.filter((g) => g.minutes >= 6000).length),
-    sideStat("heures sur le jeu préféré", hours(playedMe[0]?.minutes || 0), hours(playedThem[0]?.minutes || 0)),
+    sideStat(t("compare.played"), playedMe.length, playedThem.length),
+    sideStat(t("compare.over100"), playedMe.filter((g) => g.minutes >= 6000).length, playedThem.filter((g) => g.minutes >= 6000).length),
+    sideStat(t("compare.favHours"), hours(playedMe[0]?.minutes || 0), hours(playedThem[0]?.minutes || 0)),
   );
   const fav = document.createElement("div");
   fav.className = "vs-stat vs-fav";
-  fav.innerHTML = `<span class="vs-val me"></span><span class="vs-label">jeu préféré</span><span class="vs-val friend"></span>`;
+  fav.innerHTML = `<span class="vs-val me"></span><span class="vs-label">${t("compare.fav")}</span><span class="vs-val friend"></span>`;
   fav.children[0].textContent = playedMe[0]?.name || "—";
   fav.children[2].textContent = playedThem[0]?.name || "—";
   stats.append(fav);
@@ -946,7 +946,7 @@ function renderCompare() {
   const pfIds = PLATFORMS.map((p) => p.id).filter((id) => pfMe.has(id) || pfThem.has(id));
   const pfTitle = document.createElement("h3");
   pfTitle.className = "vs-subtitle";
-  pfTitle.textContent = "Par plateforme";
+  pfTitle.textContent = t("compare.byPlatform");
   const pfList = document.createElement("div");
   pfList.className = "vs-games";
   const pfMax = Math.max(1, ...pfIds.map((id) => Math.max(pfMe.get(id)?.minutes || 0, pfThem.get(id)?.minutes || 0)));
@@ -974,7 +974,7 @@ function renderCompare() {
       if (src && src.raw - src.minutes >= 30) {
         anyDedup = true;
         const el = row.querySelector(`.vs-h.${side}`);
-        el.dataset.tip = `${h1(src.minutes)} h comptées sur ${h1(src.raw)} h : le reste est déjà compté par ses autres plateformes`;
+        el.dataset.tip = t("compare.dedupTip", h1(src.minutes), h1(src.raw));
         el.tabIndex = 0;
       }
     }
@@ -990,7 +990,7 @@ function renderCompare() {
   const pfNote = document.createElement("p");
   pfNote.className = "muted small";
   pfNote.textContent = anyDedup
-    ? "* Fortnite / Overwatch : seules les heures que les autres plateformes du joueur n'ont pas déjà comptées sont ajoutées. Survole le chiffre pour le détail."
+    ? t("compare.dedupNote")
     : "";
 
   // Jeux en commun : heures de chacun, barres face à face
@@ -1005,8 +1005,8 @@ function renderCompare() {
   const commonTitle = document.createElement("h3");
   commonTitle.className = "vs-subtitle";
   commonTitle.textContent = common.length
-    ? `${common.length} jeu${common.length > 1 ? "x" : ""} en commun · ${meName} mène sur ${wonMe}, ${themName} sur ${wonThem}`
-    : "Aucun jeu en commun… pour l'instant.";
+    ? t("compare.common", common.length, meName, wonMe, themName, wonThem)
+    : t("compare.noCommon");
 
   const list = document.createElement("div");
   list.className = "vs-games";
@@ -1032,7 +1032,7 @@ function renderCompare() {
   }
   const more = document.createElement("p");
   more.className = "muted small";
-  more.textContent = common.length > 15 ? `+ ${common.length - 15} autres jeux en commun.` : "";
+  more.textContent = common.length > 15 ? t("compare.moreCommon", common.length - 15) : "";
 
   box.replaceChildren(head, tug, verdict, stats, pfTitle, pfList, pfNote, commonTitle, list, more);
 }
@@ -1164,6 +1164,11 @@ function buildBackground() {
   );
 }
 
+applyStatic();
+document.title = t("doc.title");
+$("#lang-toggle").textContent = LANG === "fr" ? "EN" : "FR";
+$("#lang-toggle").addEventListener("click", switchLanguage);
+
 playIntro();
 buildBackground();
 
@@ -1186,7 +1191,7 @@ function syncThemeButton() {
   const light = currentTheme() === "light";
   const btn = $("#theme-toggle");
   btn.innerHTML = light ? MOON : SUN;
-  btn.setAttribute("aria-label", light ? "Passer en thème sombre" : "Passer en thème clair");
+  btn.setAttribute("aria-label", t(light ? "theme.toDark" : "theme.toLight"));
   btn.title = btn.getAttribute("aria-label");
 }
 
@@ -1210,7 +1215,7 @@ $("#share").addEventListener("click", async () => {
   // Téléphone : feuille de partage du système (WhatsApp, Discord…) ; ordinateur : copie du lien.
   if (navigator.share && matchMedia("(pointer: coarse)").matches) {
     try {
-      await navigator.share({ title: "Mes heures de jeu", text: `${$("#total-hours").textContent} heures de jeu au total`, url });
+      await navigator.share({ title: t("share.title"), text: t("share.text", $("#total-hours").textContent), url });
       return;
     } catch (err) {
       if (err.name === "AbortError") return;
@@ -1218,17 +1223,17 @@ $("#share").addEventListener("click", async () => {
   }
   try {
     await navigator.clipboard.writeText(url);
-    button.textContent = "Lien copié ✓";
+    button.textContent = t("total.copied");
   } catch {
-    prompt("Copie ce lien :", url);
+    prompt(t("total.copyPrompt"), url);
   }
-  setTimeout(() => (button.textContent = "Partager le lien"), 2000);
+  setTimeout(() => (button.textContent = t("total.share")), 2000);
 });
 
 if (!RELAY_URL && !DEMO) {
   const w = $("#relay-warning");
   w.hidden = false;
-  w.innerHTML = `Le relais n'est pas encore configuré (<code>site/config.js</code>). <a href="?demo">Voir la démo avec des données fictives</a>.`;
+  w.innerHTML = t("relay.missing");
 }
 
 onListReady.set($("#accounts"), run);
