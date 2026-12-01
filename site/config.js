@@ -31,7 +31,18 @@ export const PLATFORMS = [
     tracksWholeGame: true,
     notListedHint: "Pas dans la liste ? Tape ton BattleTag complet (Nom#1234), visible en haut de l'application Battle.net.",
   },
-  { id: "psn", label: "PlayStation", placeholder: "ID en ligne PSN", available: false },
+  {
+    id: "psn",
+    label: "PlayStation",
+    placeholder: "Ton ID en ligne PSN",
+    help: "Jeux PS4 et PS5 uniquement. « Jeux auxquels tu as joué » doit être visible par Tout le monde (Paramètres → Confidentialité).",
+    available: true,
+    searchable: true,
+    // Identifiant de compte numérique issu de la recherche → pas besoin de choisir
+    isDirect: (v) => /^\d{6,20}$/.test(v),
+    privateLabel: "🔒 jeux privés",
+    notListedHint: "Pas dans la liste ? Tape ton ID en ligne exact, tel qu'il s'affiche sur ta console.",
+  },
   { id: "xbox", label: "Xbox", placeholder: "Gamertag", available: false },
   { id: "riot", label: "League of Legends", placeholder: "Riot ID (Nom#TAG)", available: false },
 ];
