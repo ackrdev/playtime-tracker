@@ -14,7 +14,7 @@ export const PLATFORMS = [
     searchable: true,
     isDirect: (v) => /^\d{17}$/.test(v) || /^\d{5,10}$/.test(v) || /steamcommunity\.com\/(id|profiles)\//i.test(v),
     privateLabel: "🔒 jeux privés",
-    notListedHint: "Pas dans la liste ? Tape ton code ami Steam (Steam → Amis → Ajouter un ami → « Ton code ami ») : il désigne le compte exact.",
+    notListedHint: "Pas dans la liste ? Tape ton code ami Steam, affiché dans Steam → Amis → Ajouter un ami : il désigne le compte exact.",
   },
   {
     id: "overwatch",
