@@ -7,9 +7,12 @@ export const PLATFORMS = [
   {
     id: "steam",
     label: "Steam",
-    placeholder: "Nom d'URL du profil, URL complète ou SteamID64",
+    placeholder: "Ton pseudo Steam (ou l'URL de ton profil)",
     help: "Le profil et les « Détails des jeux » doivent être publics.",
     available: true,
+    // Pseudo affiché ambigu → le relais propose les comptes correspondants (/api/steam/search)
+    searchable: true,
+    isDirect: (v) => /^\d{17}$/.test(v) || /steamcommunity\.com\/(id|profiles)\//i.test(v),
   },
   { id: "psn", label: "PlayStation", placeholder: "ID en ligne PSN", available: false },
   { id: "xbox", label: "Xbox", placeholder: "Gamertag", available: false },

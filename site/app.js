@@ -24,9 +24,11 @@ function addRow(platform = "steam", user = "") {
   const sync = () => {
     const p = platformById[select.value];
     input.placeholder = p.placeholder;
-    row.querySelector(".help").textContent = p.help || "";
+    clearSelection(row);
   };
   select.addEventListener("change", sync);
+  // Modifier le pseudo annule le compte choisi dans la liste.
+  input.addEventListener("input", () => clearSelection(row));
   row.querySelector(".remove").addEventListener("click", () => {
     row.remove();
     if (!$("#accounts").children.length) addRow();
@@ -38,8 +40,161 @@ function addRow(platform = "steam", user = "") {
 
 function readAccounts() {
   return [...document.querySelectorAll(".account-row")]
-    .map((row) => ({ platform: row.querySelector("select").value, user: row.querySelector("input").value.trim() }))
+    .map((row) => ({
+      row,
+      platform: row.querySelector("select").value,
+      // Compte choisi dans la liste → identifiant exact ; sinon ce qui a été tapé.
+      user: row.dataset.id || row.querySelector("input").value.trim(),
+    }))
     .filter((a) => a.user);
+}
+
+// ---------- Choix du compte quand le pseudo est ambigu ----------
+
+const regionName = (() => {
+  try {
+    const names = new Intl.DisplayNames(["fr"], { type: "region" });
+    return (code) => (code ? names.of(code) : null);
+  } catch {
+    return (code) => code;
+  }
+})();
+
+function clearSelection(row) {
+  delete row.dataset.id;
+  delete row.dataset.noSearch;
+  const p = platformById[row.querySelector("select").value];
+  row.querySelector(".help").textContent = p.help || "";
+  hidePicker(row);
+}
+
+function hidePicker(row) {
+  const picker = row.querySelector(".picker");
+  picker.hidden = true;
+  picker.replaceChildren();
+}
+
+function selectAccount(row, account) {
+  row.dataset.id = account.id;
+  const input = row.querySelector("input");
+  input.value = account.name;
+  const help = row.querySelector(".help");
+  help.replaceChildren();
+  if (account.avatar) {
+    const img = document.createElement("img");
+    img.src = account.avatar;
+    img.alt = "";
+    img.className = "mini-avatar";
+    help.append(img);
+  }
+  const link = document.createElement("a");
+  link.href = account.url || "#";
+  link.target = "_blank";
+  link.rel = "noopener";
+  link.textContent = "voir le profil";
+  help.append(`✓ Compte sélectionné : ${account.name} · `, link);
+  hidePicker(row);
+}
+
+function needsPick(row) {
+  const p = platformById[row.querySelector("select").value];
+  const value = row.querySelector("input").value.trim();
+  return p.searchable && value && !row.dataset.id && !row.dataset.noSearch && !p.isDirect?.(value);
+}
+
+async function searchAccounts(platform, query) {
+  if (DEMO) return demoSearch(query);
+  const res = await fetch(`${RELAY_URL}/api/${platform}/search?q=${encodeURIComponent(query)}`);
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(body.error || `Erreur ${res.status}`), { code: body.code });
+  return body;
+}
+
+function candidateButton(row, c) {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "candidate" + (c.gamesPublic ? "" : " private");
+  btn.innerHTML = `<img alt=""><span class="cand-text"><span class="cand-name"></span><span class="cand-meta"></span></span><span class="cand-badge"></span>`;
+  const img = btn.querySelector("img");
+  if (c.avatar) img.src = c.avatar;
+  else img.remove();
+  btn.querySelector(".cand-name").textContent = c.name;
+  btn.querySelector(".cand-meta").textContent =
+    [regionName(c.country), c.createdYear && `compte créé en ${c.createdYear}`].filter(Boolean).join(" · ") || "—";
+  btn.querySelector(".cand-badge").textContent = c.gamesPublic ? `${fmt(c.gameCount)} jeux` : "🔒 jeux privés";
+  btn.title = c.gamesPublic ? "Choisir ce compte" : "Les jeux de ce compte sont privés : ses heures ne pourront pas être lues";
+  btn.addEventListener("click", () => {
+    selectAccount(row, c);
+    continueIfReady();
+  });
+  return btn;
+}
+
+// Affiche la liste des comptes. Renvoie true si l'utilisateur doit choisir.
+async function showPicker(row) {
+  const platform = row.querySelector("select").value;
+  const query = row.querySelector("input").value.trim();
+  const picker = row.querySelector(".picker");
+  picker.hidden = false;
+  picker.innerHTML = `<p class="muted">Recherche des comptes « ${escapeHtml(query)} »…</p>`;
+
+  let data;
+  try {
+    data = await searchAccounts(platform, query);
+  } catch (err) {
+    // Recherche indisponible : on tente le pseudo tel quel (nom d'URL personnalisée).
+    row.dataset.noSearch = "1";
+    hidePicker(row);
+    return false;
+  }
+
+  if (data.results.length === 1 && platformById[platform].isDirect?.(query)) {
+    selectAccount(row, data.results[0]);
+    return false;
+  }
+
+  const title = document.createElement("p");
+  title.className = "picker-title";
+  if (!data.results.length) {
+    title.textContent = `Aucun compte trouvé pour « ${query} ». Vérifie l'orthographe ou colle l'URL de ton profil.`;
+    picker.replaceChildren(title);
+    return true;
+  }
+  title.textContent = "Lequel est ton compte ?";
+  const list = document.createElement("div");
+  list.className = "candidates";
+  list.append(...data.results.map((c) => candidateButton(row, c)));
+  const note = document.createElement("p");
+  note.className = "muted small";
+  note.textContent =
+    data.total > data.results.length
+      ? `${fmt(data.total)} comptes portent ce nom. Si le tien n'apparaît pas, colle l'URL de ton profil Steam (clic droit sur ton profil → Copier l'adresse de la page).`
+      : "Pas dans la liste ? Colle l'URL de ton profil Steam (clic droit sur ton profil → Copier l'adresse de la page).";
+  picker.replaceChildren(title, list, note);
+  return true;
+}
+
+const escapeHtml = (s) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+function continueIfReady() {
+  const rows = [...document.querySelectorAll(".account-row")];
+  if (rows.some((r) => !r.querySelector(".picker").hidden)) return;
+  run(readAccounts());
+}
+
+async function submit() {
+  const rows = [...document.querySelectorAll(".account-row")].filter(needsPick);
+  if (rows.length) {
+    const button = $("#submit");
+    button.disabled = true;
+    const waiting = await Promise.all(rows.map(showPicker));
+    button.disabled = false;
+    if (waiting.some(Boolean)) {
+      rows.find((_, i) => waiting[i]).querySelector(".picker").scrollIntoView({ behavior: "smooth", block: "nearest" });
+      return; // la suite se fait au clic sur un compte (continueIfReady)
+    }
+  }
+  run(readAccounts());
 }
 
 // Les comptes sont stockés dans l'URL (#steam=pseudo&steam=autre) → lien partageable, rien côté serveur.
@@ -146,10 +301,11 @@ function renderStatuses(accounts, outcomes) {
       const label = platformById[a.platform].label;
       if (o.status === "fulfilled") {
         div.className = "status ok";
-        div.textContent = `✓ ${label} « ${a.user} » : ${o.value.games.length} jeux joués`;
+        div.textContent = `✓ ${label} « ${o.value.account.name} » : ${o.value.games.length} jeux joués`;
       } else {
         div.className = "status error";
-        div.textContent = `✕ ${label} « ${a.user} » : ${o.reason.message}`;
+        const shown = a.row?.querySelector("input").value.trim() || a.user;
+        div.textContent = `✕ ${label} « ${shown} » : ${o.reason.message}`;
       }
       return div;
     }),
@@ -168,6 +324,11 @@ async function run(accounts) {
 
   try {
     const outcomes = await Promise.allSettled(accounts.map(fetchAccount));
+    // Affiche le nom du compte trouvé à la place d'un identifiant brut (lien partagé, URL collée…)
+    outcomes.forEach((o, i) => {
+      const row = accounts[i].row;
+      if (o.status === "fulfilled" && row?.isConnected) selectAccount(row, o.value.account);
+    });
     renderStatuses(accounts, outcomes);
     const results = outcomes.filter((o) => o.status === "fulfilled").map((o) => o.value);
     const data = aggregate(results);
@@ -194,8 +355,29 @@ function demoData(platform, user) {
   return new Promise((resolve) =>
     setTimeout(() => resolve({
       platform,
-      account: { id: user, name: user },
+      account: { id: user, name: demoNames[user] || user },
       games: names.filter(() => rand() > 0.3).map((name, i) => ({ id: String(i), name, minutes: Math.round(rand() * 30000) })),
+    }), 300),
+  );
+}
+
+const demoNames = {};
+
+function demoSearch(query) {
+  const make = (i, extra) => {
+    const id = String(76561198000000000n + BigInt(query.length * 1000 + i));
+    const name = i === 0 ? query : `${query}${["_fr", "TV", "42"][i - 1]}`;
+    demoNames[id] = name;
+    return { id, name, avatar: null, url: "#", ...extra };
+  };
+  return new Promise((resolve) =>
+    setTimeout(() => resolve({
+      total: 4,
+      results: [
+        make(0, { country: "FR", createdYear: 2014, gamesPublic: true, gameCount: 187 }),
+        make(1, { country: "BE", createdYear: 2019, gamesPublic: true, gameCount: 12 }),
+        make(2, { country: null, createdYear: null, gamesPublic: false, gameCount: null }),
+      ],
     }), 300),
   );
 }
@@ -205,7 +387,7 @@ function demoData(platform, user) {
 $("#add-account").addEventListener("click", () => addRow().focus());
 $("#accounts-form").addEventListener("submit", (e) => {
   e.preventDefault();
-  run(readAccounts());
+  submit();
 });
 $("#game-filter").addEventListener("input", renderGames);
 $("#share").addEventListener("click", async () => {
@@ -223,7 +405,7 @@ if (!RELAY_URL && !DEMO) {
 const initial = accountsFromHash();
 if (initial.length) {
   initial.forEach((a) => addRow(a.platform, a.user));
-  run(initial);
+  submit();
 } else {
   addRow();
 }

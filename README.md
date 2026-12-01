@@ -24,6 +24,8 @@ Format renvoyé par `GET /api/<source>?user=<pseudo>` :
   "games": [{ "id": "…", "name": "Portal 2", "minutes": 1234, "icon": "…" }] }
 ```
 
+`GET /api/<source>/search?q=<pseudo affiché>` (Steam) renvoie les comptes correspondants (avatar, pays, année de création, jeux publics ou non) pour que l'utilisateur choisisse le sien. Elle s'appuie sur la recherche de la communauté Steam, non officielle : si elle tombe en panne, le site utilise le pseudo tel quel et l'URL de profil reste acceptée.
+
 ## Plateformes
 
 | Plateforme | État |
