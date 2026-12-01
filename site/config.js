@@ -1,6 +1,6 @@
 // Adresse du relais Cloudflare Worker (affichée par Cloudflare après le premier déploiement).
 // Exemple : "https://playtime-tracker-relay.<ton-sous-domaine>.workers.dev"
-export const RELAY_URL = "";
+export const RELAY_URL = "https://playtime-tracker-relay.versepro.workers.dev";
 
 // Plateformes proposées dans le formulaire. `available: false` = affichée mais pas encore branchée.
 export const PLATFORMS = [
