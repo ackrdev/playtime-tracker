@@ -4,9 +4,10 @@
 
 import { SourceError } from "./errors.js";
 import steam from "./sources/steam.js";
+import overwatch from "./sources/overwatch.js";
 
 // Pour ajouter une plateforme : créer sources/<nom>.js et l'ajouter ici.
-const SOURCES = { steam };
+const SOURCES = { steam, overwatch };
 
 const CACHE_SECONDS = 60 * 60; // 1 h : évite de dépasser les quotas des API
 
@@ -52,10 +53,11 @@ export async function handle(request, env, ctx) {
   const user = (url.searchParams.get(isSearch ? "q" : "user") || "").trim();
   if (!user || user.length > 200) return json({ error: "Pseudo manquant ou invalide", code: "bad_user" }, 400, cors);
 
-  // Cache partagé par pseudo (indépendant de l'origine de la requête)
+  // Cache partagé par pseudo (indépendant de l'origine de la requête).
+  // Pas de mise en minuscules : les BattleTag Overwatch sont sensibles à la casse.
   const cache = typeof caches !== "undefined" ? caches.default : null;
   const kind = isSearch ? "search" : "playtime";
-  const cacheKey = new Request(`https://cache.local/${sourceName}/${kind}/${encodeURIComponent(user.toLowerCase())}`);
+  const cacheKey = new Request(`https://cache.local/${sourceName}/${kind}/${encodeURIComponent(user)}`);
   if (cache) {
     const hit = await cache.match(cacheKey);
     if (hit) return json(await hit.json(), 200, { ...cors, "X-Cache": "HIT" });
