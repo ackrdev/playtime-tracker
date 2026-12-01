@@ -447,7 +447,10 @@ function renderGames() {
         chip.style.setProperty("--pf", `var(--pf-${id})`);
         const label = platformById[id]?.label || id;
         const note = platformById[id]?.note;
-        chip.title = `${label} : ${h1(minutes)} h${note ? ` (${note})` : ""}`;
+        // Info-bulle maison : immédiate au survol, et au tap sur téléphone (focus).
+        chip.dataset.tip = `${label} : ${h1(minutes)} h${note ? ` · ${note}` : ""}`;
+        chip.tabIndex = 0;
+        chip.setAttribute("aria-label", chip.dataset.tip);
         const text = document.createElement("span");
         text.className = "chip-text";
         text.textContent = several ? `${label} ${fmt(hours(minutes))} h` : label;
