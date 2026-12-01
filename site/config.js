@@ -43,6 +43,17 @@ export const PLATFORMS = [
     privateLabel: "🔒 jeux privés",
     notListedHint: "Pas dans la liste ? Tape ton ID en ligne exact, tel qu'il s'affiche sur ta console.",
   },
-  { id: "xbox", label: "Xbox", placeholder: "Gamertag", available: false },
+  {
+    id: "xbox",
+    label: "Xbox",
+    placeholder: "Ton gamertag Xbox",
+    help: "Jeux Xbox et PC (Game Pass, Microsoft Store). L'historique de jeux doit être visible par Tout le monde (xbox.com → Confidentialité).",
+    available: true,
+    searchable: true,
+    // XUID numérique issu de la recherche → pas besoin de choisir
+    isDirect: (v) => /^\d{15,17}$/.test(v),
+    privateLabel: "🔒 historique privé",
+    notListedHint: "Pas dans la liste ? Tape ton gamertag exact, avec le #1234 s'il en a un.",
+  },
   { id: "riot", label: "League of Legends", placeholder: "Riot ID (Nom#TAG)", available: false },
 ];

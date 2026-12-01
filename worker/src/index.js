@@ -6,9 +6,10 @@ import { SourceError } from "./errors.js";
 import steam from "./sources/steam.js";
 import overwatch from "./sources/overwatch.js";
 import psn from "./sources/psn.js";
+import xbox from "./sources/xbox.js";
 
 // Pour ajouter une plateforme : créer sources/<nom>.js et l'ajouter ici.
-const SOURCES = { steam, overwatch, psn };
+const SOURCES = { steam, overwatch, psn, xbox };
 
 const CACHE_SECONDS = 60 * 60; // 1 h : évite de dépasser les quotas des API
 
