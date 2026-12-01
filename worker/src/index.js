@@ -45,6 +45,21 @@ export async function handle(request, env, ctx) {
   if (url.pathname === "/" || url.pathname === "/api") {
     return json({ sources: Object.keys(SOURCES) }, 200, cors);
   }
+  // Diagnostic : quelles clés sont configurées (oui/non, jamais leur valeur).
+  if (url.pathname === "/api/status") {
+    const has = (name) => Boolean(env[name] && String(env[name]).trim());
+    return json(
+      {
+        steam: has("STEAM_API_KEY"),
+        psn: has("PSN_NPSSO"),
+        xbox: has("OPENXBL_API_KEY"),
+        fortnite: has("FORTNITE_API_KEY"),
+        genres: has("RAWG_API_KEY") ? "rawg" : "steam",
+      },
+      200,
+      cors,
+    );
+  }
   if (url.pathname === "/api/genres") {
     try {
       return json(await handleGenres(url, env, ctx), 200, cors);

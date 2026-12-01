@@ -14,14 +14,14 @@ async function query(params, env) {
   });
   if (res.status === 401) {
     console.error("fortnite-api.com : clé refusée (secret FORTNITE_API_KEY)");
-    throw unavailable();
+    throw new SourceError("config", "Fortnite est momentanément indisponible sur ce site (clé refusée), réessaie plus tard", 503);
   }
   if (res.status === 429) throw new SourceError("rate_limited", "Trop de recherches Fortnite en ce moment, réessaie dans quelques minutes", 429);
   if (res.status >= 500) throw new SourceError("upstream", "Les serveurs Fortnite ne répondent pas, réessaie plus tard", 502);
   return { status: res.status, body: await res.json().catch(() => null) };
 }
 
-const unavailable = () => new SourceError("config", "Fortnite est momentanément indisponible sur ce site, réessaie plus tard", 503);
+const unavailable = () => new SourceError("config", "Fortnite est momentanément indisponible sur ce site (clé absente), réessaie plus tard", 503);
 
 async function fetchPlaytime(user, env) {
   if (!env.FORTNITE_API_KEY) throw unavailable();
