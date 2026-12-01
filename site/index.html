@@ -12,68 +12,95 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23338ced'/%3E%3Ccircle cx='16' cy='17' r='9' fill='none' stroke='white' stroke-width='2.5'/%3E%3Cpath d='M16 12v5l3 2M13 5h6' stroke='white' stroke-width='2.5' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
 </head>
 <body>
-  <header>
-    <div class="brand">
-      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+  <!-- Animation d'entrée (une fois par visite) -->
+  <div id="intro" aria-hidden="true" hidden>
+    <div class="intro-field"></div>
+    <div class="intro-center">
+      <svg class="intro-logo" viewBox="0 0 32 32">
         <rect width="32" height="32" rx="8" fill="var(--accent)"/>
         <circle cx="16" cy="17" r="9" fill="none" stroke="#fff" stroke-width="2.5"/>
-        <path d="M16 12v5l3 2M13 5h6" stroke="#fff" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+        <path class="intro-hand" d="M16 12v5l3 2" stroke="#fff" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+        <path d="M13 5h6" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
       </svg>
-      <span>Playtime Tracker</span>
+      <div class="intro-title">Playtime Tracker</div>
+      <div class="intro-bar"><span></span></div>
     </div>
-    <h1>Toutes tes heures de jeu,<br><span class="hl">en un seul total.</span></h1>
-    <p>Tape tes pseudos Steam, PlayStation, Xbox ou Overwatch : on additionne tout, par plateforme, par compte et par jeu.</p>
-  </header>
+  </div>
 
-  <main>
-    <section class="card">
-      <h2>Tes comptes</h2>
-      <form id="accounts-form">
-        <div id="accounts"></div>
-        <div class="actions">
-          <button type="button" id="add-account" class="secondary">+ Ajouter un compte</button>
-          <button type="submit" id="submit">Calculer mes heures</button>
+  <!-- Décor de fond -->
+  <div class="bg-deco" aria-hidden="true"></div>
+
+  <div class="page">
+    <section class="hero">
+      <header>
+        <div class="brand">
+          <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+            <rect width="32" height="32" rx="8" fill="var(--accent)"/>
+            <circle cx="16" cy="17" r="9" fill="none" stroke="#fff" stroke-width="2.5"/>
+            <path d="M16 12v5l3 2M13 5h6" stroke="#fff" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+          </svg>
+          <span>Playtime Tracker</span>
         </div>
-      </form>
-      <p id="relay-warning" class="notice" hidden></p>
+        <h1>Toutes tes heures de jeu,<br><span class="hl">en un seul total.</span></h1>
+        <p>Tape tes pseudos Steam, PlayStation, Xbox ou Overwatch : on additionne tout, par plateforme, par compte et par jeu.</p>
+        <ul class="hero-points">
+          <li>Aucun compte à créer</li>
+          <li>Seulement tes pseudos</li>
+          <li>Lien à partager</li>
+        </ul>
+        <div class="hero-platforms" id="hero-platforms"></div>
+      </header>
+
+      <section class="card form-card">
+        <h2>Tes comptes</h2>
+        <form id="accounts-form">
+          <div id="accounts"></div>
+          <div class="actions">
+            <button type="button" id="add-account" class="secondary">+ Ajouter un compte</button>
+            <button type="submit" id="submit">Calculer mes heures</button>
+          </div>
+        </form>
+        <p id="relay-warning" class="notice" hidden></p>
+      </section>
     </section>
 
-    <section id="results" hidden>
-      <div id="statuses"></div>
+    <main id="results" hidden>
+      <div id="statuses" class="area-status"></div>
 
-      <div class="card total">
+      <div class="card total area-total">
         <div class="total-value" id="total-hours">0</div>
         <div class="total-label">heures de jeu au total</div>
         <div class="total-sub" id="total-sub"></div>
         <button type="button" id="share" class="secondary">Partager mes heures</button>
       </div>
 
-      <div class="grid">
-        <div class="card"><h2>Par plateforme</h2><div id="by-platform" class="bars"></div></div>
-        <div class="card"><h2>Par compte</h2><div id="by-account" class="bars"></div></div>
-      </div>
+      <div class="card area-platform"><h2>Par plateforme</h2><div id="by-platform" class="bars"></div></div>
+      <div class="card area-account"><h2>Par compte</h2><div id="by-account" class="bars"></div></div>
 
-      <div class="card" id="genres-card" hidden>
+      <div class="card area-genre" id="genres-card" hidden>
         <h2>Par genre</h2>
         <div id="by-genre" class="bars"></div>
         <p class="muted small" id="genres-note"></p>
       </div>
 
-      <div class="card">
-        <h2>Par jeu</h2>
-        <input type="search" id="game-filter" placeholder="Filtrer les jeux…">
+      <div class="card area-games">
+        <div class="games-head">
+          <h2>Par jeu</h2>
+          <input type="search" id="game-filter" placeholder="Filtrer les jeux…">
+        </div>
+        <div class="tabs" id="game-tabs" role="tablist" aria-label="Plateforme"></div>
         <table>
           <thead><tr><th>Jeu</th><th>Plateformes</th><th class="num">Heures</th></tr></thead>
           <tbody id="games"></tbody>
         </table>
         <p class="muted" id="games-more"></p>
       </div>
-    </section>
-  </main>
+    </main>
 
-  <footer>
-    <p class="muted">Seules les données publiques des plateformes sont utilisées. Les heures sont mises en cache 1 h.</p>
-  </footer>
+    <footer>
+      <p class="muted">Seules les données publiques des plateformes sont utilisées. Les heures sont mises en cache 1 h.</p>
+    </footer>
+  </div>
 
   <template id="account-row">
     <div class="account-row">

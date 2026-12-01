@@ -24,3 +24,30 @@ export function platformIcon(id, className = "pf-icon") {
   svg.append(p);
   return svg;
 }
+
+// Pictogrammes génériques du jeu vidéo (dessinés pour le site) : animation d'entrée et décor de fond.
+const GLYPHS = {
+  gamepad: PATHS.xbox,
+  trophy: "M7 3h10v2h3v3a4 4 0 0 1-4 4h-.4A5 5 0 0 1 13 14.9V17h3v3H8v-3h3v-2.1A5 5 0 0 1 8.4 12H8a4 4 0 0 1-4-4V5h3V3ZM6 7v1a2 2 0 0 0 1.2 1.8C7.1 9.2 7 8.6 7 8V7H6Zm11 0v1c0 .6-.1 1.2-.2 1.8A2 2 0 0 0 18 8V7h-1Z",
+  star: "M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7L12 2Z",
+  heart: "M12 21s-7.5-4.6-9.5-9.2C1 8.3 3.2 4.5 7 4.5c2 0 3.5 1.1 5 3 1.5-1.9 3-3 5-3 3.8 0 6 3.8 4.5 7.3C19.5 16.4 12 21 12 21Z",
+  coin: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 3.5a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13Zm-1 2.5v8h2V8h-2Z",
+  dpad: "M9 2h6v7h7v6h-7v7H9v-7H2V9h7V2Z",
+  joystick: "M12 2a4 4 0 0 1 1 7.9V15h5a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h5V9.9A4 4 0 0 1 12 2Z",
+  bolt: "M13 2 4 14h6l-1 8 9-12h-6l1-8Z",
+};
+
+export const GLYPH_NAMES = Object.keys(GLYPHS);
+export const PLATFORM_ICON_IDS = ["steam", "psn", "overwatch", "riot", "xbox"];
+
+export function glyphIcon(name, className = "glyph") {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("class", className);
+  const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  p.setAttribute("d", GLYPHS[name] || PATHS[name] || GLYPHS.star);
+  p.setAttribute("fill", "currentColor");
+  svg.append(p);
+  return svg;
+}

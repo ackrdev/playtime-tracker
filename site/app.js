@@ -1,5 +1,5 @@
 import { RELAY_URL, PLATFORMS } from "./config.js?v=__VERSION__";
-import { platformIcon } from "./icons.js?v=__VERSION__";
+import { platformIcon, glyphIcon, GLYPH_NAMES, PLATFORM_ICON_IDS } from "./icons.js?v=__VERSION__";
 
 const $ = (sel) => document.querySelector(sel);
 const platformById = Object.fromEntries(PLATFORMS.map((p) => [p.id, p]));
@@ -268,7 +268,8 @@ function aggregate(results) {
     for (const g of r.games) {
       // Même jeu sur plusieurs comptes ou plateformes → fusionné par nom.
       const key = g.name.toLowerCase().replace(/[^a-z0-9]/g, "");
-      const entry = byGame.get(key) || { name: g.name, icon: g.icon, launcher: 0, tracker: 0, platforms: new Set() };
+      const entry = byGame.get(key) || { name: g.name, icon: g.icon, launcher: 0, tracker: 0, platforms: new Set(), perPlatform: new Map() };
+      entry.perPlatform.set(r.platform, (entry.perPlatform.get(r.platform) || 0) + g.minutes);
       // Source « jeu entier » (ex. profil Blizzard) vs launcher (ex. Steam) : comptées à part.
       if (platform?.tracksWholeGame) entry.tracker += g.minutes;
       else entry.launcher += g.minutes;
@@ -391,27 +392,68 @@ function renderBars(container, items) {
 }
 
 let allGames = [];
+let gameTab = "all";
+
+const h1 = (minutes) => fmt(Math.round((minutes / 60) * 10) / 10);
+
+function renderTabs() {
+  const counts = new Map();
+  for (const g of allGames) for (const id of g.platforms) counts.set(id, (counts.get(id) || 0) + 1);
+  if (gameTab !== "all" && !counts.has(gameTab)) gameTab = "all";
+  const tabs = [["all", "Toutes", allGames.length], ...PLATFORMS.filter((p) => counts.has(p.id)).map((p) => [p.id, p.label, counts.get(p.id)])];
+  $("#game-tabs").hidden = tabs.length <= 2; // une seule plateforme : les onglets n'apportent rien
+  $("#game-tabs").replaceChildren(
+    ...tabs.map(([id, label, n]) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "tab";
+      b.setAttribute("role", "tab");
+      b.setAttribute("aria-selected", String(id === gameTab));
+      if (id !== "all") {
+        b.style.setProperty("--pf", `var(--pf-${id})`);
+        b.append(platformIcon(id));
+      }
+      const count = document.createElement("span");
+      count.className = "tab-count";
+      count.textContent = n;
+      b.append(label, count);
+      b.addEventListener("click", () => {
+        gameTab = id;
+        renderTabs();
+        renderGames();
+      });
+      return b;
+    }),
+  );
+}
 
 function renderGames() {
   const q = $("#game-filter").value.trim().toLowerCase();
-  const list = allGames.filter((g) => !q || g.name.toLowerCase().includes(q));
+  const onTab = gameTab === "all" ? allGames : allGames.filter((g) => g.perPlatform.has(gameTab));
+  const minutesOf = (g) => (gameTab === "all" ? g.minutes : g.perPlatform.get(gameTab));
+  const list = onTab.filter((g) => !q || g.name.toLowerCase().includes(q)).sort((a, b) => minutesOf(b) - minutesOf(a));
   $("#games").replaceChildren(
     ...list.slice(0, GAMES_SHOWN).map((g) => {
       const tr = document.createElement("tr");
-      tr.innerHTML = `<td class="game"><img alt="" loading="lazy"><span></span></td><td class="muted"></td><td class="num"></td>`;
+      tr.innerHTML = `<td class="game"><div class="game-cell"><img alt="" loading="lazy"><span></span></div></td><td class="platforms"></td><td class="num"></td>`;
       const img = tr.querySelector("img");
       if (g.icon) img.src = g.icon;
       else img.remove();
       tr.querySelector(".game span").textContent = g.name;
-      for (const id of g.platforms) {
+      const several = g.perPlatform.size > 1;
+      for (const [id, minutes] of g.perPlatform) {
         const chip = document.createElement("span");
-        chip.className = "pf-chip";
+        chip.className = "pf-chip" + (gameTab !== "all" && id !== gameTab ? " dim" : "");
         chip.style.setProperty("--pf", `var(--pf-${id})`);
-        chip.title = platformById[id]?.label || id;
-        chip.append(platformIcon(id), platformById[id]?.label || id);
+        const label = platformById[id]?.label || id;
+        chip.title = `${label} : ${h1(minutes)} h`;
+        const text = document.createElement("span");
+        text.className = "chip-text";
+        text.textContent = several ? `${label} ${fmt(hours(minutes))} h` : label;
+        chip.append(platformIcon(id), text);
         tr.children[1].append(chip);
       }
-      tr.children[2].textContent = fmt(Math.round((g.minutes / 60) * 10) / 10);
+      tr.children[2].textContent = h1(minutesOf(g));
       return tr;
     }),
   );
@@ -469,6 +511,7 @@ async function run(accounts) {
     renderBars($("#by-platform"), data.byPlatform);
     renderBars($("#by-account"), data.byAccount);
     allGames = data.byGame;
+    renderTabs();
     renderGames();
     renderGenres(data.byGame);
   } finally {
@@ -514,6 +557,86 @@ function demoSearch(query) {
 }
 
 // ---------- Initialisation ----------
+
+// ---------- Animation d'entrée et décor ----------
+
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const ALL_ICONS = [...PLATFORM_ICON_IDS.map((id) => ["pf", id]), ...GLYPH_NAMES.map((n) => ["glyph", n])];
+
+function makeIcon([kind, name], className) {
+  return kind === "pf" ? platformIcon(name, className) : glyphIcon(name, className);
+}
+
+function playIntro() {
+  let seen = false;
+  try {
+    seen = sessionStorage.getItem("intro-seen") === "1";
+    sessionStorage.setItem("intro-seen", "1");
+  } catch {}
+  // Pas d'animation : déjà vue, mouvement réduit demandé, ou lien partagé (le visiteur veut le résultat).
+  if (seen || reducedMotion || DEMO || location.hash.length > 1) return;
+
+  const intro = $("#intro");
+  const field = intro.querySelector(".intro-field");
+  const N = 22;
+  for (let i = 0; i < N; i++) {
+    const icon = makeIcon(ALL_ICONS[i % ALL_ICONS.length], "intro-icon");
+    const angle = (i / N) * Math.PI * 2 + Math.random() * 0.4;
+    const dist = 38 + Math.random() * 18; // en vmax, hors de l'écran
+    icon.style.setProperty("--x", `${Math.cos(angle) * dist}vmax`);
+    icon.style.setProperty("--y", `${Math.sin(angle) * dist}vmax`);
+    icon.style.setProperty("--r", `${Math.round(Math.random() * 720 - 360)}deg`);
+    icon.style.setProperty("--d", `${Math.round(Math.random() * 350)}ms`);
+    icon.style.setProperty("--s", (0.7 + Math.random() * 0.9).toFixed(2));
+    const [kind, name] = ALL_ICONS[i % ALL_ICONS.length];
+    icon.style.color = kind === "pf" ? `var(--pf-${name})` : ["var(--accent)", "var(--accent-2)", "#f2c94c", "#e24d8b"][i % 4];
+    field.append(icon);
+  }
+  intro.hidden = false;
+  document.body.classList.add("intro-playing");
+
+  let done = false;
+  const close = () => {
+    if (done) return;
+    done = true;
+    intro.classList.add("leaving");
+    document.body.classList.remove("intro-playing");
+    setTimeout(() => intro.remove(), 600);
+  };
+  setTimeout(close, 2300);
+  intro.addEventListener("click", close);
+  addEventListener("keydown", close, { once: true });
+}
+
+function buildBackground() {
+  const deco = $(".bg-deco");
+  const spots = [
+    [6, 18], [88, 12], [18, 62], [76, 48], [94, 78], [40, 88], [58, 22], [4, 92], [30, 36], [66, 70], [84, 32], [48, 54],
+  ];
+  spots.forEach(([x, y], i) => {
+    const icon = makeIcon(ALL_ICONS[(i * 5) % ALL_ICONS.length], "bg-icon");
+    icon.style.left = `${x}%`;
+    icon.style.top = `${y}%`;
+    icon.style.setProperty("--size", `${40 + ((i * 37) % 70)}px`);
+    icon.style.setProperty("--dur", `${18 + ((i * 7) % 14)}s`);
+    icon.style.setProperty("--delay", `${-i * 2.3}s`);
+    icon.style.setProperty("--rot", `${(i * 47) % 60 - 30}deg`);
+    deco.append(icon);
+  });
+  // Logos des plateformes disponibles, sous le texte d'accueil
+  $("#hero-platforms").replaceChildren(
+    ...PLATFORMS.filter((p) => p.available).map((p) => {
+      const span = document.createElement("span");
+      span.className = "hero-pf";
+      span.style.setProperty("--pf", `var(--pf-${p.id})`);
+      span.append(platformIcon(p.id), p.label);
+      return span;
+    }),
+  );
+}
+
+playIntro();
+buildBackground();
 
 $("#add-account").addEventListener("click", () => addRow().focus());
 $("#accounts-form").addEventListener("submit", (e) => {
