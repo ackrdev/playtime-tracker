@@ -864,6 +864,59 @@ function renderCompare() {
   fav.children[2].textContent = playedThem[0]?.name || "—";
   stats.append(fav);
 
+  // Par plateforme : heures sans doublon de chacun (même règle que la carte « Par plateforme »)
+  const pfMe = new Map(me.byPlatform.map((p) => [p.platform, p]));
+  const pfThem = new Map(them.byPlatform.map((p) => [p.platform, p]));
+  const pfIds = PLATFORMS.map((p) => p.id).filter((id) => pfMe.has(id) || pfThem.has(id));
+  const pfTitle = document.createElement("h3");
+  pfTitle.className = "vs-subtitle";
+  pfTitle.textContent = "Par plateforme";
+  const pfList = document.createElement("div");
+  pfList.className = "vs-games";
+  const pfMax = Math.max(1, ...pfIds.map((id) => Math.max(pfMe.get(id)?.minutes || 0, pfThem.get(id)?.minutes || 0)));
+  let anyDedup = false;
+  for (const id of pfIds) {
+    const a = pfMe.get(id);
+    const b = pfThem.get(id);
+    const mine = a?.minutes || 0;
+    const theirs = b?.minutes || 0;
+    const row = document.createElement("div");
+    row.className = "vs-game";
+    row.innerHTML = `
+      <span class="vs-h me"></span>
+      <span class="vs-bar me"><span></span></span>
+      <span class="vs-gname"></span>
+      <span class="vs-bar friend"><span></span></span>
+      <span class="vs-h friend"></span>`;
+    const cell = (minutes, src) => {
+      if (!src) return "—";
+      return `${fmt(hours(minutes))} h${src.raw - src.minutes >= 30 ? " *" : ""}`;
+    };
+    row.querySelector(".vs-h.me").textContent = cell(mine, a);
+    row.querySelector(".vs-h.friend").textContent = cell(theirs, b);
+    for (const [side, src] of [["me", a], ["friend", b]]) {
+      if (src && src.raw - src.minutes >= 30) {
+        anyDedup = true;
+        const el = row.querySelector(`.vs-h.${side}`);
+        el.dataset.tip = `${h1(src.minutes)} h comptées sur ${h1(src.raw)} h : le reste est déjà compté par ses autres plateformes`;
+        el.tabIndex = 0;
+      }
+    }
+    row.querySelector(".vs-bar.me span").style.width = `${(mine / pfMax) * 100}%`;
+    row.querySelector(".vs-bar.friend span").style.width = `${(theirs / pfMax) * 100}%`;
+    const name = row.querySelector(".vs-gname");
+    name.classList.add("vs-pf");
+    name.style.setProperty("--pf", `var(--pf-${id})`);
+    name.append(platformIcon(id), platformById[id]?.label || id);
+    if (mine !== theirs) row.querySelector(`.vs-h.${mine > theirs ? "me" : "friend"}`).classList.add("lead");
+    pfList.append(row);
+  }
+  const pfNote = document.createElement("p");
+  pfNote.className = "muted small";
+  pfNote.textContent = anyDedup
+    ? "* Fortnite / Overwatch : seules les heures que les autres plateformes du joueur n'ont pas déjà comptées sont ajoutées. Survole le chiffre pour le détail."
+    : "";
+
   // Jeux en commun : heures de chacun, barres face à face
   const theirs = new Map(playedThem.map((g) => [gameKey(g.name), g]));
   const common = playedMe
@@ -905,7 +958,7 @@ function renderCompare() {
   more.className = "muted small";
   more.textContent = common.length > 15 ? `+ ${common.length - 15} autres jeux en commun.` : "";
 
-  box.replaceChildren(head, tug, verdict, stats, commonTitle, list, more);
+  box.replaceChildren(head, tug, verdict, stats, pfTitle, pfList, pfNote, commonTitle, list, more);
 }
 
 // ---------- Démo (?demo dans l'URL) : données fictives, sans relais ----------

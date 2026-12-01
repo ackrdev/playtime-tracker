@@ -534,10 +534,15 @@ button:focus-visible, a.button:focus-visible, .tab:focus-visible { outline-offse
 .vs-fav .vs-val { font-weight: 500; }
 .vs-subtitle { margin: 8px 0 0; font-size: 1rem; font-family: var(--font-display); }
 .vs-games { display: grid; gap: 6px; }
-.vs-game { display: grid; grid-template-columns: 64px 1fr minmax(0, 1.6fr) 1fr 64px; gap: 10px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--border); }
+.vs-game { display: grid; grid-template-columns: 80px 1fr minmax(0, 1.6fr) 1fr 80px; gap: 10px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--border); }
 .vs-gname { display: flex; align-items: center; gap: 10px; justify-content: center; min-width: 0; font-weight: 500; text-align: center; overflow: hidden; }
 .vs-gname .row-cover { display: none; }
-.vs-h { font-variant-numeric: tabular-nums; color: var(--muted); font-size: .9rem; }
+.vs-pf .pf-icon { width: 16px; height: 16px; }
+.vs-h { font-variant-numeric: tabular-nums; color: var(--muted); font-size: .9rem; white-space: nowrap; }
+/* Info-bulles des colonnes extrêmes : alignées sur le bord pour ne pas sortir de la carte */
+.vs-h.me[data-tip]::after { left: 0; translate: 0 4px; }
+.vs-h.friend[data-tip]::after { left: auto; right: 0; translate: 0 4px; }
+.vs-h[data-tip]:hover::after, .vs-h[data-tip]:focus::after { translate: 0 0; }
 .vs-h.friend { text-align: right; }
 .vs-h.lead.me { color: var(--me); font-weight: 600; }
 .vs-h.lead.friend { color: var(--friend); font-weight: 600; }
