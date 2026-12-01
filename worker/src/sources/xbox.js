@@ -158,32 +158,4 @@ async function search(query, env) {
   return { total: results.length, results };
 }
 
-// Diagnostic temporaire : forme des réponses OpenXBL (code et noms de champs seulement).
-const shape = (v, depth = 0) =>
-  Array.isArray(v)
-    ? [v.length, v.length ? shape(v[0], depth + 1) : null]
-    : v && typeof v === "object" && depth < 4
-      ? Object.fromEntries(Object.entries(v).slice(0, 25).map(([k, x]) => [k, shape(x, depth + 1)]))
-      : typeof v;
-
-async function debug(query, env) {
-  const out = {};
-  const search = await callXbl(`/search/${encodeURIComponent(query)}`, env).catch((e) => ({ status: e.status, body: e.message }));
-  out.search = { status: search.status, shape: shape(search.body) };
-  const xuid = search.body?.people?.[0]?.xuid;
-  if (xuid) {
-    const history = await callXbl(`/player/titleHistory/${xuid}`, env).catch((e) => ({ status: e.status, body: e.message }));
-    out.titleHistory = { status: history.status, shape: shape(history.body) };
-    const titleId = history.body?.titles?.[0]?.titleId;
-    if (titleId) {
-      const stats = await callXbl("/player/stats", env, {
-        method: "POST",
-        body: JSON.stringify({ arrangebyfield: "xuid", xuids: [xuid], stats: [{ name: "MinutesPlayed", titleId: String(titleId) }] }),
-      }).catch((e) => ({ status: e.status, body: e.message }));
-      out.stats = { status: stats.status, shape: shape(stats.body) };
-    }
-  }
-  return out;
-}
-
-export default { fetchPlaytime, search, debug };
+export default { fetchPlaytime, search };

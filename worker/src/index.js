@@ -60,13 +60,6 @@ export async function handle(request, env, ctx) {
       cors,
     );
   }
-  if (url.pathname === "/api/xbox/debug") {
-    try {
-      return json(await SOURCES.xbox.debug(url.searchParams.get("q") || "Major Nelson", env), 200, cors);
-    } catch (err) {
-      return json({ error: String(err?.message || err) }, 500, cors);
-    }
-  }
   if (url.pathname === "/api/genres") {
     try {
       return json(await handleGenres(url, env, ctx), 200, cors);
