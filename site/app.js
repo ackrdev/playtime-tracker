@@ -289,8 +289,8 @@ function aggregate(results) {
 
 // ---------- Genres (RAWG via le relais) ----------
 
-const GENRE_GAMES = 45; // jeux les plus joués dont on cherche le genre
-const GENRE_BATCH = 15; // limite du relais par appel
+const GENRE_GAMES = 40; // jeux les plus joués dont on cherche le genre
+const GENRE_BATCH = 10; // limite du relais par appel
 let genresRun = 0;
 
 async function fetchGenres(names) {
@@ -344,7 +344,7 @@ async function renderGenres(games) {
   const share = Math.round((classified / Math.max(1, total)) * 100);
   $("#genres-note").textContent =
     `Basé sur ${share} % de tes heures (tes ${top.length} jeux les plus joués). ` +
-    "Un jeu à plusieurs genres partage ses heures entre eux. Genres fournis par RAWG.";
+    "Un jeu à plusieurs genres partage ses heures entre eux.";
   card.hidden = false;
 }
 

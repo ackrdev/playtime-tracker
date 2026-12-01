@@ -44,12 +44,33 @@ test("genres traduits en français, jeu introuvable ou ambigu → aucun genre", 
 });
 
 test("trop de jeux ou aucun → 400", async () => {
-  const many = Array.from({ length: 16 }, (_, i) => `g=Jeu${i}`).join("&");
+  const many = Array.from({ length: 11 }, (_, i) => `g=Jeu${i}`).join("&");
   assert.equal((await get(many)).status, 400);
   assert.equal((await get("")).status, 400);
 });
 
-test("clé absente → 503", async () => {
-  const res = await handle(new Request("https://relay.test/api/genres?g=Elden%20Ring"), { ALLOWED_ORIGINS: "*" });
-  assert.equal(res.status, 503);
+test("sans clé RAWG → boutique Steam, catégories hors genre ignorées", async () => {
+  const seen = [];
+  globalThis.fetch = async (url) => {
+    const u = new URL(url);
+    assert.equal(u.hostname, "store.steampowered.com");
+    seen.push(u.pathname);
+    const reply = (status, body) => new Response(JSON.stringify(body), { status });
+    if (u.pathname === "/api/storesearch/") {
+      const term = u.searchParams.get("term");
+      if (term === "Inconnu") return reply(200, { total: 0, items: [] });
+      if (term === "Bloqué") return reply(429, {});
+      return reply(200, { total: 2, items: [{ type: "app", name: "ELDEN RING™", id: 1245620 }, { type: "app", name: "Autre", id: 1 }] });
+    }
+    if (u.pathname === "/api/appdetails") {
+      assert.equal(u.searchParams.get("appids"), "1245620");
+      return reply(200, {
+        1245620: { success: true, data: { genres: [{ id: "1", description: "Action" }, { id: "3", description: "RPG" }, { id: "37", description: "Free to Play" }] } },
+      });
+    }
+    throw new Error("URL inattendue " + url);
+  };
+  const res = await handle(new Request("https://relay.test/api/genres?g=Elden%20Ring&g=Inconnu&g=Bloqu%C3%A9"), { ALLOWED_ORIGINS: "*" });
+  assert.equal(res.status, 200);
+  assert.deepEqual((await res.json()).genres, { "Elden Ring": ["Action", "RPG"], Inconnu: [], "Bloqué": [] });
 });
