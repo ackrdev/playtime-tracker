@@ -143,6 +143,7 @@ async function fetchPlaytime(user, env) {
       name: t.name,
       minutes: minutes.get(String(t.titleId)) || 0,
       icon: t.displayImage || null,
+      cover: t.displayImage || null,
     }))
     .filter((g) => g.minutes > 0)
     .sort((a, b) => b.minutes - a.minutes);

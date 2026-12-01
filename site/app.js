@@ -257,13 +257,15 @@ function aggregate(results) {
   const byPlatform = new Map();
   const byAccount = [];
   const byGame = new Map();
+  const gamesPerPlatform = new Map();
 
   for (const r of results) {
     const platform = platformById[r.platform];
     const label = platform?.label || r.platform;
     const accountMinutes = r.games.reduce((s, g) => s + g.minutes, 0);
     byPlatform.set(r.platform, (byPlatform.get(r.platform) || 0) + accountMinutes);
-    byAccount.push({ label: r.account.name, platform: r.platform, minutes: accountMinutes });
+    gamesPerPlatform.set(r.platform, (gamesPerPlatform.get(r.platform) || 0) + r.games.length);
+    byAccount.push({ label: r.account.name, platform: r.platform, minutes: accountMinutes, games: r.games.length });
 
     for (const g of r.games) {
       // Même jeu sur plusieurs comptes ou plateformes → fusionné par nom.
@@ -276,6 +278,7 @@ function aggregate(results) {
       entry.minutes = Math.max(entry.launcher, entry.tracker);
       entry.platforms.add(r.platform);
       entry.icon ||= g.icon;
+      entry.cover ||= g.cover || null;
       byGame.set(key, entry);
     }
   }
@@ -285,7 +288,9 @@ function aggregate(results) {
   const sortDesc = (arr) => arr.sort((a, b) => b.minutes - a.minutes);
   return {
     total,
-    byPlatform: sortDesc([...byPlatform].map(([id, minutes]) => ({ label: platformById[id]?.label || id, platform: id, minutes }))),
+    byPlatform: sortDesc(
+      [...byPlatform].map(([id, minutes]) => ({ label: platformById[id]?.label || id, platform: id, minutes, games: gamesPerPlatform.get(id) || 0 })),
+    ),
     byAccount: sortDesc(byAccount),
     byGame: sortDesc([...byGame.values()]),
   };
@@ -354,6 +359,95 @@ async function renderGenres(games) {
 
 // ---------- Affichage ----------
 
+// Barre de répartition : une couleur par plateforme, dans l'ordre fixe des plateformes (jamais selon le rang).
+function renderShare(byPlatform) {
+  const sum = byPlatform.reduce((acc, p) => acc + p.minutes, 0);
+  const order = PLATFORMS.map((p) => p.id);
+  const items = [...byPlatform].sort((a, b) => order.indexOf(a.platform) - order.indexOf(b.platform));
+  $("#platform-share").hidden = items.length < 2;
+  $("#platform-share").replaceChildren(
+    ...items.map((p) => {
+      const seg = document.createElement("span");
+      seg.className = "share-seg";
+      seg.style.flexGrow = String(p.minutes);
+      seg.style.setProperty("--bar", `var(--pf-${p.platform})`);
+      seg.dataset.tip = `${p.label} : ${pct(p.minutes, sum)} · ${fmt(hours(p.minutes))} h`;
+      seg.tabIndex = 0;
+      if (p.minutes / sum >= 0.12) seg.textContent = pct(p.minutes, sum);
+      return seg;
+    }),
+  );
+}
+
+function statTile(value, label) {
+  const div = document.createElement("div");
+  div.className = "stat-tile";
+  const v = document.createElement("strong");
+  v.textContent = value;
+  const l = document.createElement("span");
+  l.textContent = label;
+  div.append(v, l);
+  return div;
+}
+
+function renderStats(data) {
+  const games = data.byGame.filter((g) => g.minutes > 0);
+  const over100 = games.filter((g) => g.minutes >= 100 * 60).length;
+  const days = data.total / 60 / 24;
+  const films = Math.round(data.total / 120); // film moyen ≈ 2 h
+  $("#stat-tiles").replaceChildren(
+    statTile(fmt(Math.round(days)), `jour${Math.round(days) > 1 ? "s" : ""} entiers`),
+    statTile(fmt(games.length), `jeu${games.length > 1 ? "x" : ""} joué${games.length > 1 ? "s" : ""}`),
+    statTile(fmt(over100), "jeux à plus de 100 h"),
+    statTile(fmt(films), "films de 2 h"),
+  );
+}
+
+function cover(g, className) {
+  const box = document.createElement("div");
+  box.className = className;
+  const first = [...g.platforms][0];
+  box.style.setProperty("--pf", `var(--pf-${first})`);
+  box.append(platformIcon(first, "cover-fallback"));
+  const src = g.cover || g.icon;
+  if (src) {
+    const img = new Image();
+    img.alt = "";
+    img.loading = "lazy";
+    img.src = src;
+    img.onload = () => box.classList.add("loaded");
+    img.onerror = () => {
+      // Bannière absente (vieux jeu, jeu retiré) : on retente avec la petite icône, sinon logo de la plateforme.
+      if (g.icon && img.src !== g.icon) img.src = g.icon;
+      else img.remove();
+    };
+    box.append(img);
+  }
+  return box;
+}
+
+function renderPodium(games, total) {
+  const top = games.filter((g) => g.minutes > 0).slice(0, 5);
+  $("#podium").replaceChildren(
+    ...top.map((g, i) => {
+      const li = document.createElement("li");
+      li.className = "podium-item" + (i === 0 ? " first" : "");
+      li.append(cover(g, "podium-cover"));
+      const body = document.createElement("div");
+      body.className = "podium-body";
+      body.innerHTML = `<span class="podium-rank"></span><span class="podium-name"></span><span class="podium-hours"></span><span class="podium-meta"></span>`;
+      body.querySelector(".podium-rank").textContent = `#${i + 1}`;
+      body.querySelector(".podium-name").textContent = g.name;
+      body.querySelector(".podium-hours").textContent = `${fmt(hours(g.minutes))} h`;
+      const meta = body.querySelector(".podium-meta");
+      meta.append(`${pct(g.minutes, total)} de ton temps`);
+      for (const id of g.platforms) meta.append(platformIcon(id));
+      li.append(body);
+      return li;
+    }),
+  );
+}
+
 // Le total défile jusqu'à sa valeur (sauf si l'utilisateur préfère moins d'animations).
 function countUp(el, target) {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches || target < 10) {
@@ -370,8 +464,14 @@ function countUp(el, target) {
   requestAnimationFrame(step);
 }
 
-function renderBars(container, items) {
+const pct = (part, whole) => {
+  const v = (part / Math.max(1, whole)) * 100;
+  return v >= 10 ? `${Math.round(v)} %` : `${fmt(Math.round(v * 10) / 10)} %`;
+};
+
+function renderBars(container, items, { whole } = {}) {
   const max = Math.max(1, ...items.map((i) => i.minutes));
+  const sum = whole || items.reduce((acc, i) => acc + i.minutes, 0);
   container.replaceChildren(
     ...items.map((i) => {
       const row = document.createElement("div");
@@ -382,9 +482,14 @@ function renderBars(container, items) {
       if (i.platform) {
         label.prepend(platformIcon(i.platform));
         row.style.setProperty("--bar", `var(--pf-${i.platform})`);
-        row.title = platformById[i.platform]?.label || "";
       }
       row.querySelector(".bar-fill").style.width = `${(i.minutes / max) * 100}%`;
+      row.dataset.tip = [
+        `${i.label} : ${h1(i.minutes)} h`,
+        pct(i.minutes, sum),
+        i.games != null && `${i.games} jeu${i.games > 1 ? "x" : ""}`,
+      ].filter(Boolean).join(" · ");
+      row.tabIndex = 0;
       row.querySelector(".bar-value").textContent = `${fmt(hours(i.minutes))} h`;
       return row;
     }),
@@ -435,11 +540,9 @@ function renderGames() {
   $("#games").replaceChildren(
     ...list.slice(0, GAMES_SHOWN).map((g) => {
       const tr = document.createElement("tr");
-      tr.innerHTML = `<td class="game"><div class="game-cell"><img alt="" loading="lazy"><span></span></div></td><td class="platforms"></td><td class="num"></td>`;
-      const img = tr.querySelector("img");
-      if (g.icon) img.src = g.icon;
-      else img.remove();
-      tr.querySelector(".game span").textContent = g.name;
+      tr.innerHTML = `<td class="game"><div class="game-cell"><span></span></div></td><td class="platforms"></td><td class="num"></td>`;
+      tr.querySelector(".game-cell span").textContent = g.name;
+      tr.querySelector(".game-cell").prepend(cover(g, "row-cover"));
       const several = g.perPlatform.size > 1;
       for (const [id, minutes] of g.perPlatform) {
         const chip = document.createElement("span");
@@ -520,8 +623,11 @@ async function run(accounts) {
 
     countUp($("#total-hours"), hours(data.total));
     $("#total-sub").textContent =
-      `${data.byGame.length} jeux · ${results.length} compte${results.length > 1 ? "s" : ""} · ≈ ${fmt(Math.round(data.total / 60 / 24))} jours`;
+      `sur ${results.length} compte${results.length > 1 ? "s" : ""}`;
+    renderShare(data.byPlatform);
     renderBars($("#by-platform"), data.byPlatform);
+    renderStats(data);
+    renderPodium(data.byGame, data.total);
     renderBars($("#by-account"), data.byAccount);
     allGames = data.byGame;
     renderTabs();
@@ -548,12 +654,19 @@ function demoData(platform, user) {
     setTimeout(() => resolve({
       platform,
       account: { id: user, name: demoNames[user] || user },
-      games: names.filter(() => rand() > 0.3).map((name, i) => ({ id: String(i), name, minutes: Math.round(rand() * 30000) })),
+      games: names.filter(() => rand() > 0.3).map((name, i) => ({ id: String(i), name, minutes: Math.round(rand() * 30000), cover: DEMO_COVERS[name] || null })),
     }), 300),
   );
 }
 
 const demoNames = {};
+// Bannières Steam publiques, pour la démo uniquement
+const DEMO_COVERS = Object.fromEntries(
+  [["Portal 2", 620], ["Hades", 1145360], ["Stardew Valley", 413150], ["Elden Ring", 1245620], ["Celeste", 504230]].map(([n, id]) => [
+    n,
+    `https://cdn.cloudflare.steamstatic.com/steam/apps/${id}/header.jpg`,
+  ]),
+);
 
 function demoSearch(query) {
   const make = (i, extra) => {

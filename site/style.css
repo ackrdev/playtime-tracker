@@ -149,7 +149,8 @@ th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--bord
 th { color: var(--muted); font-weight: 500; font-size: .9rem; }
 .num { text-align: right; font-variant-numeric: tabular-nums; }
 .game-cell { display: flex; align-items: center; gap: 10px; }
-.game-cell img { width: 24px; height: 24px; border-radius: 4px; }
+.row-cover { width: 64px; height: 30px; flex: none; }
+.row-cover img { object-fit: cover; }
 .pf-chip { display: inline-flex; align-items: center; gap: 5px; margin: 2px 8px 2px 0; white-space: nowrap; color: var(--muted); font-size: .9rem; }
 .pf-chip .pf-icon { width: 14px; height: 14px; }
 .status .pf-icon { color: var(--pf); }
@@ -217,6 +218,7 @@ footer { padding-bottom: 40px; font-size: .85rem; }
     grid-template-areas:
       "status status status status status status status status status status status status"
       "total total total total total plat plat plat plat plat plat plat"
+      "top top top top top top top top top top top top"
       "acct acct acct acct acct genre genre genre genre genre genre genre"
       "games games games games games games games games games games games games";
   }
@@ -224,6 +226,7 @@ footer { padding-bottom: 40px; font-size: .85rem; }
   .area-total { grid-area: total; }
   .area-platform { grid-area: plat; }
   .area-account { grid-area: acct; }
+  .area-top { grid-area: top; }
   .area-genre { grid-area: genre; }
   .area-games { grid-area: games; }
   #results:has(#genres-card[hidden]) .area-account { grid-column: 1 / -1; }
@@ -340,4 +343,66 @@ body.intro-playing { overflow: hidden; }
   .pf-chip .pf-icon { width: 16px; height: 16px; }
   .account-row .help { grid-column: 1 / 3; }
   .total-value { font-size: 3rem; }
+}
+
+/* ---------- Étape 2 : répartition, statistiques, podium, jaquettes ---------- */
+.share { display: flex; gap: 2px; height: 28px; margin: 4px 0 16px; border-radius: 8px; overflow: visible; }
+.share[hidden] { display: none; }
+.share-seg {
+  display: grid; place-items: center; min-width: 6px;
+  background: var(--bar); color: #fff; font-size: .78rem; font-weight: 600;
+  text-shadow: 0 1px 2px #0008; white-space: nowrap; overflow: visible;
+}
+.share-seg:first-child { border-radius: 8px 0 0 8px; }
+.share-seg:last-child { border-radius: 0 8px 8px 0; }
+.share-seg:only-child { border-radius: 8px; }
+.bar[data-tip] { cursor: default; }
+.bar[data-tip]::after { left: 30%; }
+
+.stat-tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 4px 0 18px; text-align: left; }
+.stat-tile {
+  display: flex; flex-direction: column; gap: 2px;
+  padding: 10px 12px; border-radius: 12px;
+  background: color-mix(in srgb, var(--bg) 70%, transparent); border: 1px solid var(--border);
+}
+.stat-tile strong { font-family: var(--font-display); font-size: 1.35rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.stat-tile span { color: var(--muted); font-size: .82rem; }
+.total #share { align-self: center; }
+
+/* Jaquette : image si disponible, sinon logo de la plateforme sur fond coloré */
+.podium-cover, .row-cover {
+  position: relative; overflow: hidden; border-radius: 8px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--pf) 35%, var(--card)), var(--bg));
+  display: grid; place-items: center;
+}
+.podium-cover img, .row-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .3s; }
+.loaded img { opacity: 1; }
+.cover-fallback { width: 40%; height: 40%; color: color-mix(in srgb, var(--pf) 80%, #fff); opacity: .85; }
+.row-cover .cover-fallback { width: 16px; height: 16px; }
+
+.podium { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+.podium-item {
+  display: flex; flex-direction: column; overflow: hidden;
+  border-radius: 14px; border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--bg) 60%, transparent);
+  transition: transform .2s, border-color .2s;
+}
+.podium-item:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--accent) 50%, transparent); }
+.podium-cover { aspect-ratio: 460 / 215; border-radius: 0; }
+.podium-body { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; padding: 10px 12px 12px; align-items: baseline; }
+.podium-rank { font-family: var(--font-display); font-weight: 700; color: var(--muted); }
+.podium-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.podium-hours { grid-column: 1 / -1; font-family: var(--font-display); font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.podium-meta { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: .82rem; }
+.podium-meta .pf-icon { width: 14px; height: 14px; }
+.podium-meta .pf-icon:first-of-type { margin-left: auto; }
+.podium-item.first { border-color: color-mix(in srgb, #f2c94c 55%, transparent); box-shadow: 0 10px 30px -18px #f2c94c; }
+.podium-item.first .podium-rank { color: #f2c94c; }
+@media (min-width: 900px) {
+  .podium { grid-template-columns: repeat(5, 1fr); }
+}
+@media (max-width: 600px) {
+  .podium { grid-template-columns: 1fr 1fr; }
+  .podium-item.first { grid-column: 1 / -1; }
+  .row-cover { width: 44px; height: 22px; }
 }

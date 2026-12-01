@@ -71,10 +71,20 @@
         <div class="total-value" id="total-hours">0</div>
         <div class="total-label">heures de jeu au total</div>
         <div class="total-sub" id="total-sub"></div>
+        <div class="stat-tiles" id="stat-tiles"></div>
         <button type="button" id="share" class="secondary">Partager mes heures</button>
       </div>
 
-      <div class="card area-platform"><h2>Par plateforme</h2><div id="by-platform" class="bars"></div></div>
+      <div class="card area-platform">
+        <h2>Par plateforme</h2>
+        <div class="share" id="platform-share"></div>
+        <div id="by-platform" class="bars"></div>
+      </div>
+
+      <div class="card area-top">
+        <h2>Tes jeux les plus joués</h2>
+        <ol class="podium" id="podium"></ol>
+      </div>
       <div class="card area-account"><h2>Par compte</h2><div id="by-account" class="bars"></div></div>
 
       <div class="card area-genre" id="genres-card" hidden>

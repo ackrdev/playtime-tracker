@@ -82,6 +82,8 @@ async function fetchPlaytime(user, env) {
       icon: g.img_icon_url
         ? `https://media.steampowered.com/steamcommunity/public/images/apps/${g.appid}/${g.img_icon_url}.jpg`
         : null,
+      // Bannière de la boutique (460×215), pour les vignettes et le podium
+      cover: `https://cdn.cloudflare.steamstatic.com/steam/apps/${g.appid}/header.jpg`,
     }))
     .sort((a, b) => b.minutes - a.minutes);
 

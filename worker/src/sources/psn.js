@@ -164,6 +164,7 @@ async function fetchPlaytime(user, env) {
         name: t.concept?.name || t.localizedName || t.name,
         minutes,
         icon: t.localizedImageUrl || t.imageUrl || null,
+        cover: t.localizedImageUrl || t.imageUrl || null,
       });
   }
 
