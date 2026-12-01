@@ -42,7 +42,7 @@ Format renvoyé par `GET /api/<source>?user=<pseudo>` :
 ## Développement
 
 ```bash
-cd worker && node --test test/      # tests du relais (faux Steam, sans réseau)
+cd worker && node --test "test/**/*.test.js"      # tests du relais (faux Steam, sans réseau)
 npx wrangler dev                    # relais en local (clé dans worker/.dev.vars : STEAM_API_KEY=…)
 npx http-server site -p 8080        # site en local → http://localhost:8080/?demo
 ```
