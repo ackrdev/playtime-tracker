@@ -2,6 +2,12 @@ import { RELAY_URL, PLATFORMS } from "./config.js?v=__VERSION__";
 import { platformIcon, glyphIcon, GLYPH_NAMES, PLATFORM_ICON_IDS } from "./icons.js?v=__VERSION__";
 import { openRecap } from "./recap.js?v=__VERSION__";
 
+// Comptes et résultats des deux joueurs (comparaison)
+let myAccounts = [];
+let friendAccounts = [];
+let myData = null;
+let friendData = null;
+
 // Dernier résultat affiché, pour le récap en image
 const recapData = { total: 0, byPlatform: [], byGame: [], genres: [] };
 
@@ -15,7 +21,7 @@ const fmt = (n) => n.toLocaleString("fr-FR");
 
 // ---------- Formulaire ----------
 
-function addRow(platform = "steam", user = "") {
+function addRow(platform = "steam", user = "", list = $("#accounts")) {
   const row = $("#account-row").content.firstElementChild.cloneNode(true);
   const select = row.querySelector("select");
   for (const p of PLATFORMS) {
@@ -38,15 +44,15 @@ function addRow(platform = "steam", user = "") {
   input.addEventListener("input", () => clearSelection(row));
   row.querySelector(".remove").addEventListener("click", () => {
     row.remove();
-    if (!$("#accounts").children.length) addRow();
+    if (!list.children.length) addRow("steam", "", list);
   });
   sync();
-  $("#accounts").append(row);
+  list.append(row);
   return input;
 }
 
-function readAccounts() {
-  return [...document.querySelectorAll(".account-row")]
+function readAccounts(list = $("#accounts")) {
+  return [...list.querySelectorAll(".account-row")]
     .map((row) => ({
       row,
       platform: row.querySelector("select").value,
@@ -137,7 +143,7 @@ function candidateButton(row, c, platform) {
   btn.title = c.gamesPublic ? "Choisir ce compte" : "Ce compte est privé : ses heures ne pourront pas être lues";
   btn.addEventListener("click", () => {
     selectAccount(row, c);
-    continueIfReady();
+    continueIfReady(row);
   });
   return btn;
 }
@@ -192,16 +198,19 @@ async function showPicker(row) {
 
 const escapeHtml = (s) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-function continueIfReady() {
-  const rows = [...document.querySelectorAll(".account-row")];
+// Chaque liste de comptes (les tiens, ceux de l'ami) a son action une fois les comptes choisis.
+const onListReady = new Map();
+
+function continueIfReady(row) {
+  const list = row.closest(".accounts-list");
+  const rows = [...list.querySelectorAll(".account-row")];
   if (rows.some((r) => !r.querySelector(".picker").hidden)) return;
-  run(readAccounts());
+  onListReady.get(list)?.(readAccounts(list));
 }
 
-async function submit() {
-  const rows = [...document.querySelectorAll(".account-row")].filter(needsPick);
+async function submitList(list, button) {
+  const rows = [...list.querySelectorAll(".account-row")].filter(needsPick);
   if (rows.length) {
-    const button = $("#submit");
     button.disabled = true;
     const waiting = await Promise.all(rows.map(showPicker));
     button.disabled = false;
@@ -210,19 +219,29 @@ async function submit() {
       return; // la suite se fait au clic sur un compte (continueIfReady)
     }
   }
-  run(readAccounts());
+  onListReady.get(list)?.(readAccounts(list));
 }
+
+const submit = () => submitList($("#accounts"), $("#submit"));
 
 // Les comptes sont stockés dans l'URL (#steam=pseudo&steam=autre) → lien partageable, rien côté serveur.
-function accountsFromHash() {
+// Comptes de l'ami : même format, préfixés par « vs- » (#steam=moi&vs-psn=ami).
+function accountsFromHash(prefix = "") {
   const params = new URLSearchParams(location.hash.slice(1));
-  return [...params].filter(([p, u]) => platformById[p]?.available && u).map(([platform, user]) => ({ platform, user }));
+  return [...params]
+    .filter(([k, u]) => u && k.startsWith(prefix) && (prefix || !k.startsWith("vs-")) && platformById[k.slice(prefix.length)]?.available)
+    .map(([k, user]) => ({ platform: k.slice(prefix.length), user }));
 }
 
-function accountsToHash(accounts) {
+function accountsToHash(accounts, friends = friendAccounts) {
   const params = new URLSearchParams();
   for (const a of accounts) params.append(a.platform, a.user);
+  for (const a of friends) params.append(`vs-${a.platform}`, a.user);
   return "#" + params.toString();
+}
+
+function updateHash() {
+  history.replaceState(null, "", location.pathname + location.search + accountsToHash(myAccounts));
 }
 
 // Derniers comptes cherchés, gardés dans ce navigateur seulement (rien côté serveur).
@@ -230,7 +249,7 @@ const SAVED_KEY = "playtime-tracker:accounts";
 
 function saveAccounts(accounts) {
   try {
-    localStorage.setItem(SAVED_KEY, accountsToHash(accounts));
+    localStorage.setItem(SAVED_KEY, accountsToHash(accounts, []));
   } catch {
     // navigation privée ou stockage bloqué : tant pis
   }
@@ -689,7 +708,8 @@ function renderStatuses(accounts, outcomes) {
 
 async function run(accounts) {
   if (!accounts.length) return;
-  history.replaceState(null, "", location.pathname + location.search + accountsToHash(accounts));
+  myAccounts = accounts.map(({ platform, user }) => ({ platform, user }));
+  updateHash();
   if (!DEMO) saveAccounts(accounts);
 
   const button = $("#submit");
@@ -729,11 +749,163 @@ async function run(accounts) {
     renderTabs();
     renderGames();
     renderGenres(data.byGame);
+    myData = { ...data, name: results[0]?.account.name || "Toi" };
+    renderCompare();
   } finally {
     button.disabled = false;
     button.textContent = "Calculer mes heures";
     $("#recap").disabled = $("#share").disabled = false;
   }
+}
+
+// ---------- Comparer avec un ami ----------
+
+async function runFriend(accounts) {
+  if (!accounts.length) return;
+  friendAccounts = accounts.map(({ platform, user }) => ({ platform, user }));
+  updateHash();
+  const button = $("#compare-submit");
+  button.disabled = true;
+  button.textContent = "Recherche en cours…";
+  $("#compare-result").hidden = false;
+  $("#compare-result").replaceChildren(Object.assign(document.createElement("span"), { className: "skel", style: "height:180px" }));
+  try {
+    const outcomes = await Promise.allSettled(accounts.map(fetchAccount));
+    outcomes.forEach((o, i) => {
+      const row = accounts[i].row;
+      if (o.status === "fulfilled" && row?.isConnected) selectAccount(row, o.value.account);
+    });
+    const failed = outcomes.map((o, i) => [o, accounts[i]]).filter(([o]) => o.status === "rejected");
+    $("#compare-errors").replaceChildren(
+      ...failed.map(([o, a]) => {
+        const div = document.createElement("div");
+        div.className = "status error";
+        div.append(platformIcon(a.platform), `✕ ${platformById[a.platform].label} « ${a.row?.querySelector("input").value.trim() || a.user} » : ${o.reason.message}`);
+        return div;
+      }),
+    );
+    const results = outcomes.filter((o) => o.status === "fulfilled").map((o) => o.value);
+    friendData = results.length ? { ...aggregate(results), name: results[0].account.name } : null;
+    renderCompare();
+  } finally {
+    button.disabled = false;
+    button.textContent = "Comparer";
+  }
+}
+
+function sideStat(label, mine, theirs, format = (v) => fmt(v)) {
+  const row = document.createElement("div");
+  row.className = "vs-stat";
+  const lead = mine === theirs ? "" : mine > theirs ? "me" : "friend";
+  row.innerHTML = `<span class="vs-val me"></span><span class="vs-label"></span><span class="vs-val friend"></span>`;
+  row.children[0].textContent = format(mine);
+  row.children[1].textContent = label;
+  row.children[2].textContent = format(theirs);
+  if (lead) row.querySelector(`.vs-val.${lead}`).classList.add("lead");
+  return row;
+}
+
+function renderCompare() {
+  const box = $("#compare-result");
+  if (!myData || !friendData) {
+    if (!friendData) box.hidden = true;
+    return;
+  }
+  box.hidden = false;
+  const me = myData;
+  const them = friendData;
+  const meName = me.name;
+  const themName = them.name;
+
+  // Bandeau : les deux totaux face à face, barre proportionnelle
+  const head = document.createElement("div");
+  head.className = "vs-head";
+  head.innerHTML = `
+    <div class="vs-side me"><span class="vs-name"></span><strong class="vs-total"></strong><span class="vs-unit">heures</span></div>
+    <div class="vs-badge" aria-hidden="true">VS</div>
+    <div class="vs-side friend"><span class="vs-name"></span><strong class="vs-total"></strong><span class="vs-unit">heures</span></div>`;
+  head.querySelector(".me .vs-name").textContent = meName;
+  head.querySelector(".me .vs-total").textContent = fmt(hours(me.total));
+  head.querySelector(".friend .vs-name").textContent = themName;
+  head.querySelector(".friend .vs-total").textContent = fmt(hours(them.total));
+
+  const sum = Math.max(1, me.total + them.total);
+  const tug = document.createElement("div");
+  tug.className = "vs-tug";
+  tug.setAttribute("role", "img");
+  const meShare = Math.round((me.total / sum) * 100);
+  tug.setAttribute("aria-label", `${meName} ${meShare} %, ${themName} ${100 - meShare} %`);
+  tug.innerHTML = `<span class="me"></span><span class="friend"></span>`;
+  tug.children[0].style.flexGrow = String(me.total);
+  tug.children[1].style.flexGrow = String(them.total);
+  tug.children[0].dataset.tip = `${meName} : ${meShare} %`;
+  tug.children[1].dataset.tip = `${themName} : ${100 - meShare} %`;
+
+  const verdict = document.createElement("p");
+  verdict.className = "vs-verdict";
+  const diff = Math.abs(hours(me.total) - hours(them.total));
+  verdict.textContent =
+    diff === 0 ? "Égalité parfaite !" : me.total > them.total ? `${meName} a joué ${fmt(diff)} h de plus.` : `${themName} a joué ${fmt(diff)} h de plus.`;
+
+  // Statistiques face à face
+  const playedMe = me.byGame.filter((g) => g.minutes > 0);
+  const playedThem = them.byGame.filter((g) => g.minutes > 0);
+  const stats = document.createElement("div");
+  stats.className = "vs-stats";
+  stats.append(
+    sideStat("jeux joués", playedMe.length, playedThem.length),
+    sideStat("jeux à plus de 100 h", playedMe.filter((g) => g.minutes >= 6000).length, playedThem.filter((g) => g.minutes >= 6000).length),
+    sideStat("heures sur le jeu préféré", hours(playedMe[0]?.minutes || 0), hours(playedThem[0]?.minutes || 0)),
+  );
+  const fav = document.createElement("div");
+  fav.className = "vs-stat vs-fav";
+  fav.innerHTML = `<span class="vs-val me"></span><span class="vs-label">jeu préféré</span><span class="vs-val friend"></span>`;
+  fav.children[0].textContent = playedMe[0]?.name || "—";
+  fav.children[2].textContent = playedThem[0]?.name || "—";
+  stats.append(fav);
+
+  // Jeux en commun : heures de chacun, barres face à face
+  const theirs = new Map(playedThem.map((g) => [gameKey(g.name), g]));
+  const common = playedMe
+    .filter((g) => theirs.has(gameKey(g.name)))
+    .map((g) => ({ name: g.name, me: g.minutes, them: theirs.get(gameKey(g.name)).minutes, game: g }))
+    .sort((a, b) => b.me + b.them - (a.me + a.them));
+  const wonMe = common.filter((c) => c.me > c.them).length;
+  const wonThem = common.filter((c) => c.them > c.me).length;
+
+  const commonTitle = document.createElement("h3");
+  commonTitle.className = "vs-subtitle";
+  commonTitle.textContent = common.length
+    ? `${common.length} jeu${common.length > 1 ? "x" : ""} en commun · ${meName} mène sur ${wonMe}, ${themName} sur ${wonThem}`
+    : "Aucun jeu en commun… pour l'instant.";
+
+  const list = document.createElement("div");
+  list.className = "vs-games";
+  const max = Math.max(1, ...common.map((c) => Math.max(c.me, c.them)));
+  for (const c of common.slice(0, 15)) {
+    const row = document.createElement("div");
+    row.className = "vs-game";
+    row.innerHTML = `
+      <span class="vs-h me"></span>
+      <span class="vs-bar me"><span></span></span>
+      <span class="vs-gname"></span>
+      <span class="vs-bar friend"><span></span></span>
+      <span class="vs-h friend"></span>`;
+    row.querySelector(".vs-h.me").textContent = `${fmt(hours(c.me))} h`;
+    row.querySelector(".vs-h.friend").textContent = `${fmt(hours(c.them))} h`;
+    row.querySelector(".vs-bar.me span").style.width = `${(c.me / max) * 100}%`;
+    row.querySelector(".vs-bar.friend span").style.width = `${(c.them / max) * 100}%`;
+    const name = row.querySelector(".vs-gname");
+    name.textContent = c.name;
+    name.prepend(cover(c.game, "row-cover"));
+    if (c.me !== c.them) row.querySelector(`.vs-h.${c.me > c.them ? "me" : "friend"}`).classList.add("lead");
+    list.append(row);
+  }
+  const more = document.createElement("p");
+  more.className = "muted small";
+  more.textContent = common.length > 15 ? `+ ${common.length - 15} autres jeux en commun.` : "";
+
+  box.replaceChildren(head, tug, verdict, stats, commonTitle, list, more);
 }
 
 // ---------- Démo (?demo dans l'URL) : données fictives, sans relais ----------
@@ -930,7 +1102,31 @@ if (!RELAY_URL && !DEMO) {
   w.innerHTML = `Le relais n'est pas encore configuré (<code>site/config.js</code>). <a href="?demo">Voir la démo avec des données fictives</a>.`;
 }
 
+onListReady.set($("#accounts"), run);
+onListReady.set($("#friend-accounts"), runFriend);
+$("#add-friend-account").addEventListener("click", () => addRow("steam", "", $("#friend-accounts")).focus());
+$("#friend-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  submitList($("#friend-accounts"), $("#compare-submit"));
+});
+$("#compare-open").addEventListener("click", () => {
+  $("#compare-open").hidden = true;
+  $("#friend-form").hidden = false;
+  if (!$("#friend-accounts").children.length) addRow("steam", "", $("#friend-accounts"));
+  $("#friend-accounts input").focus();
+});
+
+// Lire les deux listes avant tout lancement (lancer l'une réécrit l'adresse).
 const initial = accountsFromHash();
+const friendInitial = accountsFromHash("vs-");
+myAccounts = initial.map(({ platform, user }) => ({ platform, user }));
+if (friendInitial.length) {
+  $("#compare-open").hidden = true;
+  $("#friend-form").hidden = false;
+  friendInitial.forEach((a) => addRow(a.platform, a.user, $("#friend-accounts")));
+  submitList($("#friend-accounts"), $("#compare-submit"));
+}
+
 if (initial.length) {
   initial.forEach((a) => addRow(a.platform, a.user));
   submit();

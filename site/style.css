@@ -13,6 +13,8 @@
   --pf-xbox: #d28e05;
   --pf-riot: #e24d8b;
   --pf-fortnite: #0aac23;
+  --me: #338ced;
+  --friend: #e24d8b;
   --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
   --ok: #4cc38a;
   --error: #ff6b6b;
@@ -32,7 +34,7 @@
     --bg: #f4f6fa; --card: #ffffff; --border: #dfe3ec; --text: #141824; --muted: #5b6475;
     --accent: #257de0; --accent-2: #00a083;
     --pf-steam: #257de0; --pf-overwatch: #f47230; --pf-psn: #00b894; --pf-xbox: #f2a600; --pf-riot: #ee7fac; --pf-fortnite: #008a17;
-    --ok: #17804a; --error: #c4372f;
+    --ok: #17804a; --error: #c4372f; --me: #257de0; --friend: #d94a86;
     --tip-bg: #141824; --intro-bg: #ffffff; --notice-bg: #fff8e6; --notice-text: #7a5200; --gold: #c99400; --shadow: #3a4a6b55;
     color-scheme: light;
   }
@@ -41,7 +43,7 @@
   --bg: #f4f6fa; --card: #ffffff; --border: #dfe3ec; --text: #141824; --muted: #5b6475;
   --accent: #257de0; --accent-2: #00a083;
   --pf-steam: #257de0; --pf-overwatch: #f47230; --pf-psn: #00b894; --pf-xbox: #f2a600; --pf-riot: #ee7fac; --pf-fortnite: #008a17;
-  --ok: #17804a; --error: #c4372f;
+  --ok: #17804a; --error: #c4372f; --me: #257de0; --friend: #d94a86;
   --tip-bg: #141824; --intro-bg: #ffffff; --notice-bg: #fff8e6; --notice-text: #7a5200; --gold: #c99400; --shadow: #3a4a6b55;
   color-scheme: light;
 }
@@ -250,7 +252,8 @@ footer { padding-bottom: 40px; font-size: .85rem; }
       "total total total total total plat plat plat plat plat plat plat"
       "top top top top top top top top top top top top"
       "acct acct acct acct acct genre genre genre genre genre genre genre"
-      "games games games games games games games games games games games games";
+      "games games games games games games games games games games games games"
+      "compare compare compare compare compare compare compare compare compare compare compare compare";
   }
   .area-status { grid-area: status; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
   .area-total { grid-area: total; }
@@ -259,6 +262,7 @@ footer { padding-bottom: 40px; font-size: .85rem; }
   .area-top { grid-area: top; }
   .area-genre { grid-area: genre; }
   .area-games { grid-area: games; }
+  .area-compare { grid-area: compare; }
   #results:has(#genres-card[hidden]) .area-account { grid-column: 1 / -1; }
   .total { display: flex; flex-direction: column; justify-content: center; }
 }
@@ -487,3 +491,66 @@ button:focus-visible, a.button:focus-visible, .tab:focus-visible { outline-offse
 .status.pending { color: var(--muted); }
 .status.pending .skel { flex: 1; height: 10px; max-width: 160px; margin-left: auto; }
 @media (prefers-reduced-motion: reduce) { .skel { animation: none; } }
+
+/* ---------- Comparer avec un ami ---------- */
+.compare-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+.compare-head h2 { margin-bottom: 4px; }
+.compare-head p { margin: 0; }
+#friend-form { margin-top: 16px; }
+#compare-errors { margin-top: 12px; }
+#compare-errors:empty { display: none; }
+#compare-result { margin-top: 20px; display: grid; gap: 16px; }
+#compare-result[hidden] { display: none; }
+.vs-head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; }
+.vs-side { display: flex; flex-direction: column; min-width: 0; }
+.vs-side.friend { text-align: right; align-items: flex-end; }
+.vs-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.vs-side.me .vs-name { color: var(--me); }
+.vs-side.friend .vs-name { color: var(--friend); }
+.vs-total { font-family: var(--font-display); font-size: clamp(2.2rem, 6vw, 3.6rem); line-height: 1; font-variant-numeric: tabular-nums; }
+.vs-unit { color: var(--muted); font-size: .9rem; }
+.vs-badge {
+  display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%;
+  font-family: var(--font-display); font-weight: 700;
+  background: linear-gradient(135deg, var(--me), var(--friend)); color: #fff;
+  box-shadow: 0 10px 30px -12px var(--friend);
+}
+.vs-tug { display: flex; gap: 2px; height: 14px; }
+.vs-tug span { min-width: 4px; }
+.vs-tug .me { background: var(--me); border-radius: 7px 0 0 7px; }
+.vs-tug .friend { background: var(--friend); border-radius: 0 7px 7px 0; }
+.vs-verdict { margin: 0; text-align: center; font-weight: 600; }
+.vs-stats { display: grid; gap: 6px; }
+.vs-stat {
+  display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center;
+  padding: 8px 12px; border-radius: 10px; background: color-mix(in srgb, var(--bg) 60%, transparent); border: 1px solid var(--border);
+}
+.vs-label { color: var(--muted); font-size: .85rem; text-align: center; }
+.vs-val { font-weight: 600; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vs-val.friend { text-align: right; }
+.vs-val.lead.me { color: var(--me); }
+.vs-val.lead.friend { color: var(--friend); }
+.vs-val.lead::after { content: " ▲"; font-size: .7em; }
+.vs-fav .vs-val { font-weight: 500; }
+.vs-subtitle { margin: 8px 0 0; font-size: 1rem; font-family: var(--font-display); }
+.vs-games { display: grid; gap: 6px; }
+.vs-game { display: grid; grid-template-columns: 64px 1fr minmax(0, 1.6fr) 1fr 64px; gap: 10px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--border); }
+.vs-gname { display: flex; align-items: center; gap: 10px; justify-content: center; min-width: 0; font-weight: 500; text-align: center; overflow: hidden; }
+.vs-gname .row-cover { display: none; }
+.vs-h { font-variant-numeric: tabular-nums; color: var(--muted); font-size: .9rem; }
+.vs-h.friend { text-align: right; }
+.vs-h.lead.me { color: var(--me); font-weight: 600; }
+.vs-h.lead.friend { color: var(--friend); font-weight: 600; }
+.vs-bar { height: 8px; background: color-mix(in srgb, var(--text) 8%, transparent); border-radius: 4px; display: flex; overflow: hidden; }
+.vs-bar.me { justify-content: flex-end; }
+.vs-bar span { display: block; height: 100%; border-radius: 4px; }
+.vs-bar.me span { background: var(--me); }
+.vs-bar.friend span { background: var(--friend); }
+@media (max-width: 600px) {
+  .vs-game { grid-template-columns: 52px 1fr 52px; row-gap: 4px; }
+  .vs-gname { grid-column: 1 / -1; grid-row: 1; }
+  .vs-bar { display: none; }
+  .vs-h.me { grid-row: 2; grid-column: 1; }
+  .vs-h.friend { grid-row: 2; grid-column: 3; }
+  .vs-badge { width: 42px; height: 42px; font-size: .85rem; }
+}

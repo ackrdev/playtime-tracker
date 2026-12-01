@@ -73,7 +73,7 @@
       <section class="card form-card">
         <h2>Tes comptes</h2>
         <form id="accounts-form">
-          <div id="accounts"></div>
+          <div id="accounts" class="accounts-list"></div>
           <div class="actions">
             <button type="button" id="add-account" class="secondary">+ Ajouter un compte</button>
             <button type="submit" id="submit">Calculer mes heures</button>
@@ -128,6 +128,25 @@
         </table>
         <p class="muted" id="games-more"></p>
         <p class="muted small games-note" id="games-note" hidden></p>
+      </div>
+
+      <div class="card area-compare" id="compare-card">
+        <div class="compare-head">
+          <div>
+            <h2>Comparer avec un ami</h2>
+            <p class="muted small">Ajoute ses pseudos : totaux face à face, jeux en commun, qui domine sur chacun.</p>
+          </div>
+          <button type="button" id="compare-open">Comparer avec un ami</button>
+        </div>
+        <form id="friend-form" hidden>
+          <div id="friend-accounts" class="accounts-list"></div>
+          <div class="actions">
+            <button type="button" id="add-friend-account" class="secondary">+ Ajouter un compte</button>
+            <button type="submit" id="compare-submit">Comparer</button>
+          </div>
+        </form>
+        <div id="compare-errors" class="area-status"></div>
+        <div id="compare-result" hidden></div>
       </div>
     </section>
     </main>
