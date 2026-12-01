@@ -97,4 +97,97 @@ async function fetchPlaytime(user, env) {
   };
 }
 
-export default { fetchPlaytime };
+// ---------- Recherche par pseudo affiché ----------
+// L'API officielle ne permet pas de chercher par pseudo affiché : on utilise la recherche
+// de la communauté Steam (non officielle, peut changer sans préavis). Le site retombe
+// alors sur la saisie d'URL de profil.
+
+const SEARCH_LIMIT = 10;
+const STEAMID64_BASE = 76561197960265728n;
+
+const decodeHtml = (s) =>
+  s
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
+    .replace(/&quot;/g, '"')
+    .replace(/&#039;|&apos;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&");
+
+export function parseSearchHtml(html) {
+  return html
+    .split(/class="search_row"/)
+    .slice(1)
+    .map((row) => {
+      const accountId = row.match(/data-miniprofile="(\d+)"/)?.[1];
+      const name = row.match(/class="searchPersonaName"[^>]*>([^<]*)</)?.[1];
+      if (!accountId || name === undefined) return null;
+      return {
+        id: String(STEAMID64_BASE + BigInt(accountId)),
+        name: decodeHtml(name).trim(),
+        avatar: row.match(/class="avatarMedium"><a [^>]*><img src="([^"]+)"/)?.[1] || null,
+        url: row.match(/class="searchPersonaName" href="([^"]+)"/)?.[1] || null,
+        country: row.match(/countryflags\/([a-z]{2})\.gif/)?.[1]?.toUpperCase() || null,
+      };
+    })
+    .filter(Boolean);
+}
+
+async function searchCommunity(query) {
+  // La recherche exige un cookie sessionid identique au paramètre ; une valeur aléatoire suffit.
+  const sessionid = [...crypto.getRandomValues(new Uint8Array(12))].map((b) => b.toString(16).padStart(2, "0")).join("");
+  const url = new URL("https://steamcommunity.com/search/SearchCommunityAjax");
+  url.search = new URLSearchParams({ text: query, filter: "users", sessionid, steamid_user: "false", page: "1" });
+  const res = await fetch(url, { headers: { Cookie: `sessionid=${sessionid}`, "User-Agent": "playtime-tracker" } });
+  if (res.status === 429) throw new SourceError("rate_limited", "Steam limite les recherches, réessaie dans quelques minutes", 429);
+  const data = res.ok ? await res.json().catch(() => null) : null;
+  if (data?.success !== 1 || typeof data.html !== "string") {
+    throw new SourceError("search_unavailable", "La recherche par pseudo Steam est indisponible : colle l'URL de ton profil.", 503);
+  }
+  return { total: Number(data.search_result_count) || 0, results: parseSearchHtml(data.html) };
+}
+
+async function search(query, env) {
+  if (!env.STEAM_API_KEY) throw new SourceError("config", "Clé API Steam non configurée sur le relais", 500);
+
+  // Une URL de profil ou un SteamID64 n'a pas besoin de recherche.
+  const direct = /^\d{17}$/.test(query) || /steamcommunity\.com\/(profiles|id)\//i.test(query);
+  const found = direct
+    ? { total: 1, results: [{ id: await resolveSteamId(query, env) }] }
+    : await searchCommunity(query);
+
+  const candidates = found.results.slice(0, SEARCH_LIMIT);
+  if (!candidates.length) return { total: 0, results: [] };
+
+  // Infos officielles pour distinguer les comptes : date de création, visibilité, nombre de jeux.
+  const summary = await callSteam("/ISteamUser/GetPlayerSummaries/v2/", { steamids: candidates.map((c) => c.id).join(",") }, env);
+  const players = Object.fromEntries((summary?.response?.players || []).map((p) => [p.steamid, p]));
+
+  const results = await Promise.all(
+    candidates.map(async (c) => {
+      const p = players[c.id] || {};
+      const profilePublic = p.communityvisibilitystate === 3;
+      let gameCount = null;
+      if (profilePublic) {
+        const owned = await callSteam("/IPlayerService/GetOwnedGames/v1/", { steamid: c.id, include_played_free_games: "1" }, env).catch(() => null);
+        gameCount = owned?.response?.game_count ?? null;
+      }
+      return {
+        id: c.id,
+        name: p.personaname || c.name,
+        avatar: p.avatarmedium || c.avatar || null,
+        url: p.profileurl || c.url || `https://steamcommunity.com/profiles/${c.id}`,
+        country: p.loccountrycode || c.country || null,
+        createdYear: p.timecreated ? new Date(p.timecreated * 1000).getUTCFullYear() : null,
+        gamesPublic: gameCount !== null,
+        gameCount,
+      };
+    }),
+  );
+
+  return { total: found.total, results };
+}
+
+export default { fetchPlaytime, search };

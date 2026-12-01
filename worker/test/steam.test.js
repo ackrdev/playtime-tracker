@@ -1,16 +1,35 @@
-// Tests du relais avec un faux Steam (aucun appel réseau, aucune clé nécessaire).
+﻿// Tests du relais avec un faux Steam (aucun appel réseau, aucune clé nécessaire).
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { handle } from "../src/index.js";
 
 const env = { STEAM_API_KEY: "test-key", ALLOWED_ORIGINS: "http://localhost:8080" };
 const ID = "76561197960287930";
+const PRIVATE_ID = "76561198003413002"; // = 76561197960265728 + 43147274
 let privateProfile = false;
+
+// Extrait réel (simplifié) de la recherche de la communauté Steam
+const SEARCH_HTML = `
+<div class="search_row" data-panel="{}" role="button" >
+  <div class="mediumHolder_default" data-miniprofile="43147274" style="float:left;"><div class="avatarMedium"><a href="https://steamcommunity.com/profiles/76561198003413002"><img src="https://avatars.example/a.jpg"></a></div></div>
+  <div class="searchPersonaInfo">
+    <a class="searchPersonaName" href="https://steamcommunity.com/profiles/76561198003413002">D&#233;cks &amp; Co</a><br />
+    Honolulu, United States&nbsp;<img src="https://community.example/countryflags/us.gif" />
+  </div>
+</div>
+<div class="search_row" data-panel="{}" role="button" >
+  <div class="mediumHolder_default" data-miniprofile="22202" style="float:left;"><div class="avatarMedium"><a href="https://steamcommunity.com/id/gaben"><img src="https://avatars.example/b.jpg"></a></div></div>
+  <div class="searchPersonaInfo"><a class="searchPersonaName" href="https://steamcommunity.com/id/gaben">Gabe</a><br /></div>
+</div>`;
 
 beforeEach(() => {
   privateProfile = false;
-  globalThis.fetch = async (url) => {
+  globalThis.fetch = async (url, init) => {
     const u = new URL(url);
+    if (u.hostname === "steamcommunity.com") {
+      assert.equal(init.headers.Cookie, `sessionid=${u.searchParams.get("sessionid")}`);
+      return new Response(JSON.stringify({ success: 1, search_result_count: 2, html: SEARCH_HTML }), { status: 200 });
+    }
     assert.equal(u.searchParams.get("key"), "test-key");
     const body = (() => {
       if (u.pathname.includes("ResolveVanityURL")) {
@@ -19,7 +38,16 @@ beforeEach(() => {
           : { response: { success: 42 } };
       }
       if (u.pathname.includes("GetPlayerSummaries")) {
-        return { response: { players: [{ personaname: "Gabe", profileurl: "https://steamcommunity.com/id/gaben/" }] } };
+        const ids = u.searchParams.get("steamids").split(",");
+        return {
+          response: {
+            players: ids.map((steamid) =>
+              steamid === PRIVATE_ID
+                ? { steamid, personaname: "Privé", communityvisibilitystate: 1 }
+                : { steamid, personaname: "Gabe", profileurl: "https://steamcommunity.com/id/gaben/", communityvisibilitystate: 3, timecreated: 1063407589, loccountrycode: "US" },
+            ),
+          },
+        };
       }
       if (u.pathname.includes("GetOwnedGames")) {
         return privateProfile
@@ -73,6 +101,37 @@ test("profil privé → 403 avec explication", async () => {
   const res = await get("/api/steam?user=gaben");
   assert.equal(res.status, 403);
   assert.equal((await res.json()).code, "private");
+});
+
+test("recherche par pseudo affiché → comptes distinctifs", async () => {
+  const res = await get("/api/steam/search?q=" + encodeURIComponent("gabe"));
+  assert.equal(res.status, 200);
+  const data = await res.json();
+  assert.equal(data.total, 2);
+  assert.deepEqual(
+    data.results.map((r) => [r.id, r.name, r.gamesPublic, r.gameCount]),
+    [
+      [PRIVATE_ID, "Privé", false, null],
+      ["76561197960287930", "Gabe", true, 3],
+    ],
+  );
+  assert.equal(data.results[1].createdYear, 2003);
+  assert.equal(data.results[1].country, "US");
+});
+
+test("recherche avec une URL de profil → le compte exact", async () => {
+  const res = await get("/api/steam/search?q=" + encodeURIComponent("https://steamcommunity.com/id/gaben"));
+  const data = await res.json();
+  assert.deepEqual(data.results.map((r) => r.id), [ID]);
+});
+
+test("recherche Steam en panne → 503 lisible", async () => {
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init) =>
+    new URL(url).hostname === "steamcommunity.com" ? new Response("<html>", { status: 200 }) : realFetch(url, init);
+  const res = await get("/api/steam/search?q=gabe");
+  assert.equal(res.status, 503);
+  assert.equal((await res.json()).code, "search_unavailable");
 });
 
 test("source inconnue et pseudo manquant", async () => {

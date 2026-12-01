@@ -34,28 +34,35 @@ export async function handle(request, env, ctx) {
   if (request.method !== "GET") return json({ error: "Méthode non autorisée", code: "method" }, 405, cors);
 
   const url = new URL(request.url);
-  const match = url.pathname.match(/^\/api\/([a-z0-9-]+)$/);
+  // /api/<source>?user=…          → heures de jeu
+  // /api/<source>/search?q=…      → comptes correspondant à un pseudo affiché (si la source le permet)
+  const match = url.pathname.match(/^\/api\/([a-z0-9-]+)(\/search)?$/);
   if (url.pathname === "/" || url.pathname === "/api") {
     return json({ sources: Object.keys(SOURCES) }, 200, cors);
   }
   if (!match) return json({ error: "Route inconnue", code: "not_found" }, 404, cors);
 
-  const source = SOURCES[match[1]];
-  if (!source) return json({ error: `Source « ${match[1]} » non prise en charge`, code: "unknown_source" }, 404, cors);
+  const [, sourceName, isSearch] = match;
+  const source = SOURCES[sourceName];
+  if (!source) return json({ error: `Source « ${sourceName} » non prise en charge`, code: "unknown_source" }, 404, cors);
+  if (isSearch && !source.search) {
+    return json({ error: "Recherche non disponible pour cette plateforme", code: "no_search" }, 404, cors);
+  }
 
-  const user = (url.searchParams.get("user") || "").trim();
+  const user = (url.searchParams.get(isSearch ? "q" : "user") || "").trim();
   if (!user || user.length > 200) return json({ error: "Pseudo manquant ou invalide", code: "bad_user" }, 400, cors);
 
   // Cache partagé par pseudo (indépendant de l'origine de la requête)
   const cache = typeof caches !== "undefined" ? caches.default : null;
-  const cacheKey = new Request(`https://cache.local/${match[1]}/${encodeURIComponent(user.toLowerCase())}`);
+  const kind = isSearch ? "search" : "playtime";
+  const cacheKey = new Request(`https://cache.local/${sourceName}/${kind}/${encodeURIComponent(user.toLowerCase())}`);
   if (cache) {
     const hit = await cache.match(cacheKey);
     if (hit) return json(await hit.json(), 200, { ...cors, "X-Cache": "HIT" });
   }
 
   try {
-    const data = await source.fetchPlaytime(user, env);
+    const data = isSearch ? await source.search(user, env) : await source.fetchPlaytime(user, env);
     if (cache) {
       const stored = new Response(JSON.stringify(data), {
         headers: { "Cache-Control": `max-age=${CACHE_SECONDS}` },
