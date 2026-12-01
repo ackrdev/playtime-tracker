@@ -7,14 +7,14 @@ export const PLATFORMS = [
   {
     id: "steam",
     label: "Steam",
-    placeholder: "Ton pseudo Steam (ou l'URL de ton profil)",
-    help: "Le profil et les « Détails des jeux » doivent être publics.",
+    placeholder: "Pseudo, code ami ou URL de profil Steam",
+    help: "Le plus sûr : ton code ami (Steam → Amis → Ajouter un ami). Le profil et les « Détails des jeux » doivent être publics.",
     available: true,
     // Pseudo affiché ambigu → le relais propose les comptes correspondants (/api/steam/search)
     searchable: true,
-    isDirect: (v) => /^\d{17}$/.test(v) || /steamcommunity\.com\/(id|profiles)\//i.test(v),
+    isDirect: (v) => /^\d{17}$/.test(v) || /^\d{5,10}$/.test(v) || /steamcommunity\.com\/(id|profiles)\//i.test(v),
     privateLabel: "🔒 jeux privés",
-    notListedHint: "Pas dans la liste ? Colle l'URL de ton profil Steam (clic droit sur ton profil → Copier l'adresse de la page).",
+    notListedHint: "Pas dans la liste ? Tape ton code ami Steam (Steam → Amis → Ajouter un ami → « Ton code ami ») : il désigne le compte exact.",
   },
   {
     id: "overwatch",

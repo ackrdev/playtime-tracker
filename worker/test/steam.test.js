@@ -2,6 +2,7 @@
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { handle } from "../src/index.js";
+import { friendCodeToSteamId } from "../src/sources/steam.js";
 
 const env = { STEAM_API_KEY: "test-key", ALLOWED_ORIGINS: "http://localhost:8080" };
 const ID = "76561197960287930";
@@ -149,7 +150,29 @@ test("recherche Steam en panne (réponse illisible) → même repli", async () =
   assert.equal(data.unavailable, true);
 });
 
+test("code ami Steam → compte exact, sans recherche", async () => {
+  // 22202 = identifiant de compte de Gabe (76561197960287930)
+  const searched = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    const u = new URL(url);
+    searched.push(u.hostname + u.pathname);
+    return realFetch(url, init);
+  };
+  const data = await (await get("/api/steam?user=22202")).json();
+  assert.equal(data.account.id, "76561197960287930");
+  const found = await (await get("/api/steam/search?q=22202")).json();
+  assert.deepEqual(found.results.map((r) => r.id), ["76561197960287930"]);
+  assert.ok(!searched.some((u) => u.includes("steamcommunity.com") || u.includes("ResolveVanityURL")));
+});
+
 test("source inconnue et pseudo manquant", async () => {
   assert.equal((await get("/api/epic?user=x")).status, 404);
   assert.equal((await get("/api/steam")).status, 400);
+});
+
+test("conversion du code ami", () => {
+  assert.equal(friendCodeToSteamId("22202"), "76561197960287930");
+  assert.equal(friendCodeToSteamId("0"), null);
+  assert.equal(friendCodeToSteamId("9999999999"), null);
 });

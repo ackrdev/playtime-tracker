@@ -20,9 +20,23 @@ async function callSteam(path, params, env) {
   return res.json();
 }
 
+// Code ami Steam (Steam → Amis → Ajouter un ami) : c'est l'identifiant de compte 32 bits,
+// converti en SteamID64 par un simple calcul, sans aucune requête ni recherche.
+export function friendCodeToSteamId(code) {
+  const n = BigInt(code);
+  if (n <= 0n || n > 4294967295n) return null;
+  return String(76561197960265728n + n);
+}
+
+export const isFriendCode = (value) => /^\d{5,10}$/.test(value.trim());
+
 export async function resolveSteamId(input, env) {
   const value = input.trim();
   if (/^\d{17}$/.test(value)) return value;
+  if (isFriendCode(value)) {
+    const id = friendCodeToSteamId(value);
+    if (id) return id;
+  }
 
   const profile = value.match(/steamcommunity\.com\/profiles\/(\d{17})/i);
   if (profile) return profile[1];
@@ -37,7 +51,7 @@ export async function resolveSteamId(input, env) {
   if (data?.response?.success !== 1) {
     throw new SourceError(
       "not_found",
-      "Profil Steam introuvable. Utilise le nom de l'URL de ton profil (steamcommunity.com/id/<nom>) ou ton SteamID64.",
+      "Profil Steam introuvable. Utilise ton code ami (Steam → Amis → Ajouter un ami) ou l'URL de ton profil.",
       404,
     );
   }
@@ -59,7 +73,13 @@ async function fetchPlaytime(user, env) {
   ]);
 
   const player = summary?.response?.players?.[0];
-  if (!player) throw new SourceError("not_found", "Profil Steam introuvable", 404);
+  if (!player) {
+    throw new SourceError(
+      "not_found",
+      isFriendCode(user) ? "Aucun compte Steam avec ce code ami. Vérifie-le dans Steam → Amis → Ajouter un ami." : "Profil Steam introuvable",
+      404,
+    );
+  }
 
   // Profil ou détails des jeux privés : Steam renvoie une réponse vide.
   if (!owned?.response || owned.response.games === undefined) {
@@ -155,7 +175,7 @@ async function search(query, env) {
   if (!env.STEAM_API_KEY) throw new SourceError("config", "Clé API Steam non configurée sur le relais", 500);
 
   // Une URL de profil ou un SteamID64 n'a pas besoin de recherche.
-  const direct = /^\d{17}$/.test(query) || /steamcommunity\.com\/(profiles|id)\//i.test(query);
+  const direct = /^\d{17}$/.test(query) || isFriendCode(query) || /steamcommunity\.com\/(profiles|id)\//i.test(query);
   let found;
   let unavailable = false;
   if (direct) {
