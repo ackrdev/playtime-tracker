@@ -93,7 +93,8 @@ export async function handle(request, env, ctx) {
 
   try {
     const data = isSearch ? await source.search(user, env) : await source.fetchPlaytime(user, env);
-    if (cache) {
+    // Réponse dégradée (recherche bloquée) : pas de cache, pour réessayer la vraie recherche au prochain appel.
+    if (cache && !data?.unavailable) {
       const stored = new Response(JSON.stringify(data), {
         headers: { "Cache-Control": `max-age=${CACHE_SECONDS}` },
       });

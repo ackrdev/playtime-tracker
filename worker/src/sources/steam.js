@@ -156,12 +156,25 @@ async function search(query, env) {
 
   // Une URL de profil ou un SteamID64 n'a pas besoin de recherche.
   const direct = /^\d{17}$/.test(query) || /steamcommunity\.com\/(profiles|id)\//i.test(query);
-  const found = direct
-    ? { total: 1, results: [{ id: await resolveSteamId(query, env) }] }
-    : await searchCommunity(query);
+  let found;
+  let unavailable = false;
+  if (direct) {
+    found = { total: 1, results: [{ id: await resolveSteamId(query, env) }] };
+  } else {
+    try {
+      found = await searchCommunity(query);
+    } catch (err) {
+      if (!(err instanceof SourceError) || !["rate_limited", "search_unavailable"].includes(err.code)) throw err;
+      // Recherche bloquée par Steam : on tente le pseudo comme nom d'URL de profil (API officielle),
+      // et on le PROPOSE au visiteur au lieu de le choisir à sa place.
+      unavailable = true;
+      const id = await resolveSteamId(query, env).catch(() => null);
+      found = { total: id ? 1 : 0, results: id ? [{ id }] : [] };
+    }
+  }
 
   const candidates = found.results.slice(0, SEARCH_LIMIT);
-  if (!candidates.length) return { total: 0, results: [] };
+  if (!candidates.length) return { total: 0, results: [], ...(unavailable && { unavailable: true }) };
 
   // Infos officielles pour distinguer les comptes : date de création, visibilité, nombre de jeux.
   const summary = await callSteam("/ISteamUser/GetPlayerSummaries/v2/", { steamids: candidates.map((c) => c.id).join(",") }, env);
@@ -189,7 +202,7 @@ async function search(query, env) {
     }),
   );
 
-  return { total: found.total, results };
+  return { total: found.total, results, ...(unavailable && { unavailable: true }) };
 }
 
 export default { fetchPlaytime, search };

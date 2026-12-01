@@ -163,14 +163,12 @@ async function showPicker(row) {
   let data;
   try {
     data = await searchAccounts(platform, query);
-  } catch (err) {
-    // Recherche indisponible : on tente le pseudo tel quel (nom d'URL personnalisée).
-    row.dataset.noSearch = "1";
-    hidePicker(row);
-    return false;
+  } catch {
+    // Recherche en panne : on le dit, et on laisse le visiteur décider (jamais de choix à sa place).
+    data = { total: 0, results: [], unavailable: true };
   }
 
-  if (data.results.length === 1 && platformById[platform].isDirect?.(query)) {
+  if (!data.unavailable && data.results.length === 1 && platformById[platform].isDirect?.(query)) {
     selectAccount(row, data.results[0]);
     return false;
   }
@@ -178,6 +176,39 @@ async function showPicker(row) {
   const p = platformById[platform];
   const title = document.createElement("p");
   title.className = "picker-title";
+
+  if (data.unavailable) {
+    // Recherche bloquée par la plateforme : compte trouvé par le nom d'URL proposé, sinon « essayer quand même ».
+    title.textContent = `La recherche par pseudo ${p.label} est momentanément bloquée par ${p.label}.`;
+    const parts = [title];
+    if (data.results.length) {
+      const sub = document.createElement("p");
+      sub.className = "small";
+      sub.textContent = forFriend(`Ce compte correspond à « ${query} » comme nom d'URL de profil. C'est le bon ?`);
+      const list = document.createElement("div");
+      list.className = "candidates";
+      list.append(...data.results.map((c) => candidateButton(row, c, p)));
+      parts.push(sub, list);
+    } else {
+      const retry = document.createElement("button");
+      retry.type = "button";
+      retry.className = "secondary";
+      retry.textContent = `Essayer quand même avec « ${query} »`;
+      retry.addEventListener("click", () => {
+        row.dataset.noSearch = "1";
+        hidePicker(row);
+        continueIfReady(row);
+      });
+      parts.push(retry);
+    }
+    const hint = document.createElement("p");
+    hint.className = "muted small";
+    hint.textContent = forFriend(p.notListedHint || "");
+    parts.push(hint);
+    picker.replaceChildren(...parts);
+    return true;
+  }
+
   if (!data.results.length) {
     title.textContent = `Aucun compte ${p.label} trouvé pour « ${query} ». Vérifie l'orthographe.`;
     const hint = document.createElement("p");

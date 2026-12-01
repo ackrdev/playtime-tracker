@@ -125,13 +125,28 @@ test("recherche avec une URL de profil → le compte exact", async () => {
   assert.deepEqual(data.results.map((r) => r.id), [ID]);
 });
 
-test("recherche Steam en panne → 503 lisible", async () => {
+test("recherche Steam bloquée → compte proposé par nom d'URL, marqué indisponible", async () => {
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init) =>
+    new URL(url).hostname === "steamcommunity.com" ? new Response("", { status: 429 }) : realFetch(url, init);
+  let res = await get("/api/steam/search?q=gaben");
+  assert.equal(res.status, 200);
+  let data = await res.json();
+  assert.equal(data.unavailable, true);
+  assert.deepEqual(data.results.map((r) => r.id), [ID]);
+
+  // Pseudo qui n'est pas un nom d'URL : aucune proposition, mais toujours signalé
+  res = await get("/api/steam/search?q=inconnu");
+  data = await res.json();
+  assert.deepEqual(data, { total: 0, results: [], unavailable: true });
+});
+
+test("recherche Steam en panne (réponse illisible) → même repli", async () => {
   const realFetch = globalThis.fetch;
   globalThis.fetch = async (url, init) =>
     new URL(url).hostname === "steamcommunity.com" ? new Response("<html>", { status: 200 }) : realFetch(url, init);
-  const res = await get("/api/steam/search?q=gabe");
-  assert.equal(res.status, 503);
-  assert.equal((await res.json()).code, "search_unavailable");
+  const data = await (await get("/api/steam/search?q=gabe")).json();
+  assert.equal(data.unavailable, true);
 });
 
 test("source inconnue et pseudo manquant", async () => {
