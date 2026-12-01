@@ -1,0 +1,48 @@
+# Playtime Tracker
+
+Tape tes pseudos de jeu, le site additionne tes heures sur toutes tes plateformes et les affiche par plateforme, compte et jeu.
+
+- **Site** : https://ackrdev.github.io/playtime-tracker/ ([démo avec données fictives](https://ackrdev.github.io/playtime-tracker/?demo))
+- Les pseudos sont stockés uniquement dans l'URL (`#steam=pseudo&steam=autre`) : le lien est partageable, rien n'est enregistré côté serveur.
+
+## Architecture
+
+```
+site/      Page statique (HTML/JS, sans build) → GitHub Pages
+worker/    Relais Cloudflare Worker : interroge les plateformes avec les clés du site
+           (cachées) et renvoie un JSON normalisé. Résultats en cache 1 h.
+  src/sources/<plateforme>.js   une source = un fichier
+```
+
+Le relais est nécessaire car les plateformes bloquent les appels directs depuis un navigateur (CORS) et les clés d'API ne doivent pas être visibles.
+
+Format renvoyé par `GET /api/<source>?user=<pseudo>` :
+
+```json
+{ "platform": "steam",
+  "account": { "id": "…", "name": "…", "avatar": "…", "url": "…" },
+  "games": [{ "id": "…", "name": "Portal 2", "minutes": 1234, "icon": "…" }] }
+```
+
+## Plateformes
+
+| Plateforme | État |
+|---|---|
+| Steam | ✅ API officielle |
+| PlayStation, Xbox, Overwatch, League of Legends | 🔜 prévues |
+| EA, Epic, Battle.net (launcher), Switch | ❌ temps de jeu non public |
+
+## Mise en route
+
+1. **Clé Steam** : https://steamcommunity.com/dev/apikey
+2. **Cloudflare** : créer un jeton d'API (modèle « Edit Cloudflare Workers »), puis l'ajouter avec l'identifiant de compte dans les secrets du dépôt GitHub : `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`. Chaque push sur `worker/` redéploie le relais.
+3. **Clé Steam sur le relais** : Cloudflare → Workers → `playtime-tracker-relay` → Settings → Variables and Secrets → ajouter le secret `STEAM_API_KEY`.
+4. Copier l'adresse `…workers.dev` du relais dans `site/config.js` (`RELAY_URL`) et pousser.
+
+## Développement
+
+```bash
+cd worker && node --test test/      # tests du relais (faux Steam, sans réseau)
+npx wrangler dev                    # relais en local (clé dans worker/.dev.vars : STEAM_API_KEY=…)
+npx http-server site -p 8080        # site en local → http://localhost:8080/?demo
+```

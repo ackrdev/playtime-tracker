@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Playtime Tracker — toutes tes heures de jeu</title>
+  <meta name="description" content="Tape tes pseudos de jeu, obtiens le total de tes heures par plateforme, compte et jeu.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Playtime Tracker</h1>
+    <p>Tape tes pseudos, on additionne tes heures de jeu sur toutes tes plateformes.</p>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>Tes comptes</h2>
+      <form id="accounts-form">
+        <div id="accounts"></div>
+        <div class="actions">
+          <button type="button" id="add-account" class="secondary">+ Ajouter un compte</button>
+          <button type="submit" id="submit">Calculer mes heures</button>
+        </div>
+      </form>
+      <p id="relay-warning" class="notice" hidden></p>
+    </section>
+
+    <section id="results" hidden>
+      <div id="statuses"></div>
+
+      <div class="card total">
+        <div class="total-value" id="total-hours">0</div>
+        <div class="total-label">heures de jeu au total</div>
+        <div class="total-sub" id="total-sub"></div>
+        <button type="button" id="share" class="secondary">Copier le lien de partage</button>
+      </div>
+
+      <div class="grid">
+        <div class="card"><h2>Par plateforme</h2><div id="by-platform" class="bars"></div></div>
+        <div class="card"><h2>Par compte</h2><div id="by-account" class="bars"></div></div>
+      </div>
+
+      <div class="card">
+        <h2>Par jeu</h2>
+        <input type="search" id="game-filter" placeholder="Filtrer les jeux…">
+        <table>
+          <thead><tr><th>Jeu</th><th>Plateformes</th><th class="num">Heures</th></tr></thead>
+          <tbody id="games"></tbody>
+        </table>
+        <p class="muted" id="games-more"></p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p class="muted">Seules les données publiques des plateformes sont utilisées. Les heures sont mises en cache 1 h.</p>
+  </footer>
+
+  <template id="account-row">
+    <div class="account-row">
+      <select name="platform" aria-label="Plateforme"></select>
+      <input name="user" type="text" autocomplete="off" spellcheck="false" aria-label="Pseudo">
+      <button type="button" class="remove" aria-label="Retirer ce compte">✕</button>
+      <small class="help"></small>
+    </div>
+  </template>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

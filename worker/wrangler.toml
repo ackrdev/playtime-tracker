@@ -1,0 +1,11 @@
+name = "playtime-tracker-relay"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+# Sites autorisés à appeler le relais (séparés par des virgules)
+ALLOWED_ORIGINS = "https://ackrdev.github.io,http://localhost:8080"
+
+# Secrets (jamais dans le dépôt) — à définir avec :
+#   npx wrangler secret put STEAM_API_KEY
+# ou dans le tableau de bord Cloudflare : Workers > playtime-tracker-relay > Settings > Variables and Secrets
