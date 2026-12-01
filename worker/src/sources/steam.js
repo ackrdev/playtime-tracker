@@ -63,9 +63,12 @@ async function fetchPlaytime(user, env) {
 
   // Profil ou détails des jeux privés : Steam renvoie une réponse vide.
   if (!owned?.response || owned.response.games === undefined) {
+    // On indique quel compte a été trouvé : le pseudo saisi peut correspondre au compte de quelqu'un d'autre.
     throw new SourceError(
       "private",
-      "Ce profil Steam est privé. Il faut rendre publics le profil et les « Détails des jeux » dans les paramètres de confidentialité Steam.",
+      `Le compte trouvé est « ${player.personaname} » (${player.profileurl || steamid}) et ses jeux ne sont pas visibles. ` +
+        "Si c'est bien ton compte, rends publics le profil et les « Détails des jeux » dans les paramètres de confidentialité Steam (le changement peut prendre quelques minutes). " +
+        "Sinon, colle l'URL complète de ton profil Steam.",
       403,
     );
   }
