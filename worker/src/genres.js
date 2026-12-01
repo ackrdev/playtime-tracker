@@ -1,11 +1,13 @@
 // Genres des jeux.
-// Par défaut : boutique Steam (sans clé ; la plupart des jeux PlayStation et Xbox y sont aussi).
+// 1. Base intégrée data/genres-db.js (jeux et séries les plus joués, genres fins).
+// 2. Sinon, boutique Steam (sans clé ; la plupart des jeux PlayStation et Xbox y sont aussi).
 // Si le secret RAWG_API_KEY existe : RAWG (https://rawg.io/apidocs), plus précis (Tir, Plateforme…).
 // Route : /api/genres?g=<nom du jeu>&g=<autre jeu>… (au plus MAX_GAMES par appel)
 // Réponse : { genres: { "<nom envoyé>": ["Action", "RPG"] | [] } }
 // Chaque jeu est mis en cache 30 jours : les genres ne changent pas, et les sources limitent les appels.
 
 import { SourceError } from "./errors.js";
+import { DB, GENRES } from "./data/genres-db.js";
 
 const RAWG = "https://api.rawg.io/api/games";
 const STORE = "https://store.steampowered.com/api";
@@ -41,7 +43,59 @@ export const normalize = (name) =>
     .toLowerCase()
     .normalize("NFD")
     .replace(/[™®©]/g, "")
-    .replace(/[^a-z0-9]/g, "");
+    .replace(/[^a-z0-9]/g, "")
+    .replace(/^the(?=.{4})/, "");
+
+// ---------- Base intégrée (data/genres-db.js) ----------
+
+const KNOWN = new Set(GENRES);
+const SHORT = 3;
+// Ce qui peut suivre un nom court : numéro ou chiffre romain (« GTA V », « NHL 24 »).
+const VARIANT = /^(\d+|[ivx]+)$/;
+
+const ENTRIES = DB.split("\n")
+  .map((line) => line.trim())
+  .filter((line) => line && !line.startsWith("#"))
+  .map((line) => {
+    const i = line.lastIndexOf(" : ");
+    const genres = line.slice(i + 3).split(",").map((g) => g.trim()).filter((g) => KNOWN.has(g));
+    return { key: normalize(line.slice(0, i)), genres };
+  })
+  .filter((e) => e.key && e.genres.length)
+  .sort((a, b) => b.key.length - a.key.length); // le préfixe le plus long d'abord
+
+export function lookupDb(name) {
+  const n = normalize(name);
+  if (!n) return null;
+  for (const e of ENTRIES) {
+    if (!n.startsWith(e.key)) continue;
+    const rest = n.slice(e.key.length);
+    if (!rest || e.key.length > SHORT || VARIANT.test(rest)) return e.genres;
+  }
+  return null;
+}
+
+// Genres de la boutique Steam ramenés aux catégories du site.
+const STEAM_MAP = {
+  action: "Action",
+  aventure: "Aventure",
+  rpg: "RPG",
+  strategie: "Stratégie",
+  simulation: "Simulation",
+  course: "Course",
+  sport: "Sport",
+  sports: "Sport",
+  massivementmultijoueur: "MMO",
+  occasionnel: "Occasionnel",
+  independant: "Indépendant",
+};
+const FILLERS = new Set(["Occasionnel", "Indépendant"]);
+
+export function mapSteamGenres(list) {
+  const mapped = [...new Set(list.map((g) => STEAM_MAP[normalize(g)] || g))];
+  const real = mapped.filter((g) => !FILLERS.has(g));
+  return (real.length ? real : mapped).slice(0, 2);
+}
 
 // Le premier résultat RAWG n'est gardé que s'il correspond vraiment au jeu cherché.
 function sameGame(wanted, found) {
@@ -76,7 +130,7 @@ async function lookupSteam(name) {
   const data = (await details.json().catch(() => null))?.[item.id];
   if (!data) return null;
   if (!data.success) return [];
-  return (data.data?.genres || []).filter((g) => !STEAM_NOT_GENRES.has(String(g.id))).map((g) => g.description);
+  return mapSteamGenres((data.data?.genres || []).filter((g) => !STEAM_NOT_GENRES.has(String(g.id))).map((g) => g.description));
 }
 
 const lookup = (name, env) => (env.RAWG_API_KEY ? lookupRawg(name, env) : lookupSteam(name));
@@ -90,6 +144,8 @@ export async function handleGenres(url, env, ctx) {
   const cache = typeof caches !== "undefined" ? caches.default : null;
   const entries = await Promise.all(
     names.map(async (name) => {
+      const known = lookupDb(name);
+      if (known) return [name, known];
       const source = env.RAWG_API_KEY ? "rawg" : "steam";
       const key = new Request(`https://cache.local/genres/${source}/${encodeURIComponent(normalize(name))}`);
       const hit = cache && (await cache.match(key));

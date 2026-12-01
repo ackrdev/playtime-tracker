@@ -2,7 +2,7 @@
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { handle } from "../src/index.js";
-import { normalize } from "../src/genres.js";
+import { normalize, lookupDb, mapSteamGenres } from "../src/genres.js";
 
 const env = { ALLOWED_ORIGINS: "*", RAWG_API_KEY: "cle-test" };
 let searched;
@@ -18,8 +18,8 @@ beforeEach(() => {
     const reply = (status, body) => new Response(JSON.stringify(body), { status });
     if (q === "Panne") return reply(500, {});
     const db = {
-      "Elden Ring": [{ name: "Elden Ring", genres: [{ slug: "action", name: "Action" }, { slug: "role-playing-games-rpg", name: "RPG" }] }],
-      "Hades™": [{ name: "Hades", genres: [{ slug: "indie", name: "Indie" }, { slug: "nouveau", name: "Nouveau genre" }] }],
+      "Pentiment": [{ name: "Pentiment", genres: [{ slug: "action", name: "Action" }, { slug: "role-playing-games-rpg", name: "RPG" }] }],
+      "Chants of Sennaar™": [{ name: "Chants of Sennaar", genres: [{ slug: "indie", name: "Indie" }, { slug: "nouveau", name: "Nouveau genre" }] }],
       "Jeu Obscur": [{ name: "Un tout autre jeu", genres: [{ slug: "action", name: "Action" }] }],
     };
     return reply(200, { results: db[q] || [] });
@@ -32,15 +32,17 @@ test("noms normalisés (accents, symboles, casse)", () => {
   assert.equal(normalize("Pokémon™ Épée"), "pokemonepee");
 });
 
-test("genres traduits en français, jeu introuvable ou ambigu → aucun genre", async () => {
-  const res = await get("g=Elden%20Ring&g=Hades%E2%84%A2&g=Jeu%20Obscur&g=Panne");
+test("RAWG : genres traduits, jeu introuvable ou ambigu → aucun genre", async () => {
+  const res = await get("g=Pentiment&g=Chants%20of%20Sennaar%E2%84%A2&g=Jeu%20Obscur&g=Panne&g=Elden%20Ring");
   assert.equal(res.status, 200);
   assert.deepEqual((await res.json()).genres, {
-    "Elden Ring": ["Action", "RPG"],
-    "Hades™": ["Indépendant", "Nouveau genre"],
+    Pentiment: ["Action", "RPG"],
+    "Chants of Sennaar™": ["Indépendant", "Nouveau genre"],
     "Jeu Obscur": [],
     Panne: [],
+    "Elden Ring": ["RPG", "Action"], // base intégrée, sans appel à RAWG
   });
+  assert.ok(!searched.includes("Elden Ring"));
 });
 
 test("trop de jeux ou aucun → 400", async () => {
@@ -60,17 +62,35 @@ test("sans clé RAWG → boutique Steam, catégories hors genre ignorées", asyn
       const term = u.searchParams.get("term");
       if (term === "Inconnu") return reply(200, { total: 0, items: [] });
       if (term === "Bloqué") return reply(429, {});
-      return reply(200, { total: 2, items: [{ type: "app", name: "ELDEN RING™", id: 1245620 }, { type: "app", name: "Autre", id: 1 }] });
+      return reply(200, { total: 2, items: [{ type: "app", name: "PENTIMENT™", id: 1245620 }, { type: "app", name: "Autre", id: 1 }] });
     }
     if (u.pathname === "/api/appdetails") {
       assert.equal(u.searchParams.get("appids"), "1245620");
       return reply(200, {
-        1245620: { success: true, data: { genres: [{ id: "1", description: "Action" }, { id: "3", description: "RPG" }, { id: "37", description: "Free to Play" }] } },
+        1245620: { success: true, data: { genres: [{ id: "23", description: "Indépendant" }, { id: "3", description: "RPG" }, { id: "37", description: "Free to Play" }] } },
       });
     }
     throw new Error("URL inattendue " + url);
   };
-  const res = await handle(new Request("https://relay.test/api/genres?g=Elden%20Ring&g=Inconnu&g=Bloqu%C3%A9"), { ALLOWED_ORIGINS: "*" });
+  const res = await handle(new Request("https://relay.test/api/genres?g=Pentiment&g=Inconnu&g=Bloqu%C3%A9"), { ALLOWED_ORIGINS: "*" });
   assert.equal(res.status, 200);
-  assert.deepEqual((await res.json()).genres, { "Elden Ring": ["Action", "RPG"], Inconnu: [], "Bloqué": [] });
+  assert.deepEqual((await res.json()).genres, { Pentiment: ["RPG"], Inconnu: [], "Bloqué": [] });
+});
+
+test("base intégrée : séries par préfixe, plus long préfixe gagnant, noms courts stricts", () => {
+  assert.deepEqual(lookupDb("Call of Duty®: Modern Warfare® III"), ["Tir"]);
+  assert.deepEqual(lookupDb("Call of Duty: Warzone"), ["Battle royale", "Tir"]);
+  assert.deepEqual(lookupDb("Pokémon UNITE"), ["MOBA"]);
+  assert.deepEqual(lookupDb("Metroid Dread"), ["Plateforme", "Action"]);
+  assert.deepEqual(lookupDb("The Last of Us™ Part I"), lookupDb("Last of Us Part II"));
+  assert.deepEqual(lookupDb("GTA V"), ["Action", "Aventure"]);
+  assert.deepEqual(lookupDb("NHL® 24"), ["Sport"]);
+  assert.equal(lookupDb("Arkhangel"), null); // « ARK » ne couvre que ARK et ses suites numérotées
+  assert.equal(lookupDb("Jeu inconnu"), null);
+});
+
+test("genres Steam ramenés aux catégories du site", () => {
+  assert.deepEqual(mapSteamGenres(["Indépendant", "Action", "Aventure"]), ["Action", "Aventure"]);
+  assert.deepEqual(mapSteamGenres(["Massivement multijoueur", "RPG"]), ["MMO", "RPG"]);
+  assert.deepEqual(mapSteamGenres(["Indépendant"]), ["Indépendant"]);
 });
