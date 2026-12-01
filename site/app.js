@@ -150,6 +150,10 @@ function candidateButton(row, c, platform) {
 
 // Affiche la liste des comptes. Renvoie true si l'utilisateur doit choisir.
 async function showPicker(row) {
+  // Comptes de l'ami : même liste, mais à la troisième personne (« son compte », « son profil »…)
+  const friend = Boolean(row.closest("#friend-accounts"));
+  const forFriend = (text) =>
+    !friend || !text ? text : text.replace(/\bton\b/g, "son").replace(/\bTon\b/g, "Son").replace(/\btes\b/g, "ses").replace(/\btape\b/gi, (m) => (m[0] === "T" ? "Tape" : "tape"));
   const platform = row.querySelector("select").value;
   const query = row.querySelector("input").value.trim();
   const picker = row.querySelector(".picker");
@@ -178,11 +182,11 @@ async function showPicker(row) {
     title.textContent = `Aucun compte ${p.label} trouvé pour « ${query} ». Vérifie l'orthographe.`;
     const hint = document.createElement("p");
     hint.className = "muted small";
-    hint.textContent = p.notListedHint || "";
+    hint.textContent = forFriend(p.notListedHint || "");
     picker.replaceChildren(title, hint);
     return true;
   }
-  title.textContent = "Lequel est ton compte ?";
+  title.textContent = friend ? "Lequel est son compte ?" : "Lequel est ton compte ?";
   const list = document.createElement("div");
   list.className = "candidates";
   list.append(...data.results.map((c) => candidateButton(row, c, p)));
@@ -190,7 +194,7 @@ async function showPicker(row) {
   note.className = "muted small";
   note.textContent = [
     data.total > data.results.length && `${fmt(data.total)} comptes portent ce nom.`,
-    p.notListedHint,
+    forFriend(p.notListedHint),
   ].filter(Boolean).join(" ");
   picker.replaceChildren(title, list, note);
   return true;
