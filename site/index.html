@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Playtime Tracker — toutes tes heures de jeu</title>
   <meta name="description" content="Tape tes pseudos de jeu, obtiens le total de tes heures par plateforme, compte et jeu.">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=__VERSION__">
 </head>
 <body>
   <header>
@@ -67,6 +67,7 @@
     </div>
   </template>
 
-  <script type="module" src="app.js"></script>
+  <!-- __VERSION__ est remplacé au déploiement (pages.yml) pour forcer les navigateurs à recharger -->
+  <script type="module" src="app.js?v=__VERSION__"></script>
 </body>
 </html>

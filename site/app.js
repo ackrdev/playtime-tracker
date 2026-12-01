@@ -1,4 +1,4 @@
-import { RELAY_URL, PLATFORMS } from "./config.js";
+import { RELAY_URL, PLATFORMS } from "./config.js?v=__VERSION__";
 
 const $ = (sel) => document.querySelector(sel);
 const platformById = Object.fromEntries(PLATFORMS.map((p) => [p.id, p]));
