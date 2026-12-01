@@ -47,6 +47,8 @@
 }
 
 * { box-sizing: border-box; }
+/* Rien ne doit élargir la page (info-bulles cachées, décor) : pas de défilement horizontal */
+html, body { overflow-x: clip; }
 
 body {
   margin: 0;
