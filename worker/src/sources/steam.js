@@ -199,6 +199,8 @@ async function search(query, env) {
   // Infos officielles pour distinguer les comptes : date de création, visibilité, nombre de jeux.
   const summary = await callSteam("/ISteamUser/GetPlayerSummaries/v2/", { steamids: candidates.map((c) => c.id).join(",") }, env);
   const players = Object.fromEntries((summary?.response?.players || []).map((p) => [p.steamid, p]));
+  // Code ami ou identifiant qui ne correspond à aucun compte : rien à proposer.
+  if (direct && !candidates.some((c) => players[c.id])) return { total: 0, results: [] };
 
   const results = await Promise.all(
     candidates.map(async (c) => {

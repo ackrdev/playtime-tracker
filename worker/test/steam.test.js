@@ -171,6 +171,14 @@ test("source inconnue et pseudo manquant", async () => {
   assert.equal((await get("/api/steam")).status, 400);
 });
 
+test("code ami sans compte → aucun résultat", async () => {
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init) =>
+    new URL(url).pathname.includes("GetPlayerSummaries") ? new Response(JSON.stringify({ response: { players: [] } })) : realFetch(url, init);
+  assert.deepEqual(await (await get("/api/steam/search?q=1234567")).json(), { total: 0, results: [] });
+  assert.equal((await get("/api/steam?user=1234567")).status, 404);
+});
+
 test("conversion du code ami", () => {
   assert.equal(friendCodeToSteamId("22202"), "76561197960287930");
   assert.equal(friendCodeToSteamId("0"), null);
