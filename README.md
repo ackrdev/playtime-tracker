@@ -2,7 +2,7 @@
 
 Tape tes pseudos de jeu, le site additionne tes heures sur toutes tes plateformes et les affiche par plateforme, compte et jeu.
 
-- **Site** : https://ackrdev.github.io/playtime-tracker/ ([démo avec données fictives](https://ackrdev.github.io/playtime-tracker/?demo))
+- **Site** : https://hoursplayed.app ([démo avec données fictives](https://hoursplayed.app/?demo)) — ancienne adresse https://ackrdev.github.io/playtime-tracker/ redirigée
 - Les pseudos sont stockés uniquement dans l'URL (`#steam=pseudo&steam=autre`) : le lien est partageable, rien n'est enregistré côté serveur.
 
 ## Architecture
