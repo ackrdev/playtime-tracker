@@ -108,7 +108,7 @@ export async function drawRecap({ total, byPlatform, byGame, genres, platforms, 
   ctx.fillStyle = c.text;
   ctx.font = `700 34px ${display}`;
   ctx.textBaseline = "middle";
-  ctx.fillText("Playtime Tracker", PAD + 76, 99);
+  ctx.fillText("HoursPlayed", PAD + 76, 99);
 
   // Grand total
   ctx.textBaseline = "alphabetic";

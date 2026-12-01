@@ -1,4 +1,4 @@
-# Playtime Tracker
+# HoursPlayed
 
 Tape tes pseudos de jeu, le site additionne tes heures sur toutes tes plateformes et les affiche par plateforme, compte et jeu.
 

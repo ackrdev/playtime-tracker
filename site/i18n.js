@@ -21,7 +21,7 @@ const s = (n) => (n > 1 ? "s" : "");
 
 const DICT = {
   fr: {
-    "doc.title": "Playtime Tracker — toutes tes heures de jeu",
+    "doc.title": "HoursPlayed — toutes tes heures de jeu",
     "hero.title1": "Toutes tes heures de jeu,",
     "hero.title2": "en un seul total.",
     "hero.lead": "Tape tes pseudos Steam, PlayStation, Xbox, Overwatch ou Fortnite : on additionne tout, par plateforme, par compte et par jeu.",
@@ -130,7 +130,7 @@ const DICT = {
     "recap.shareText": (h) => `${h} heures de jeu au total 🎮`,
   },
   en: {
-    "doc.title": "Playtime Tracker — all your gaming hours",
+    "doc.title": "HoursPlayed — all your gaming hours",
     "hero.title1": "All your gaming hours,",
     "hero.title2": "in one single total.",
     "hero.lead": "Type your Steam, PlayStation, Xbox, Overwatch or Fortnite usernames: we add it all up, by platform, by account and by game.",
