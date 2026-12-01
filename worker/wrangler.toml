@@ -4,7 +4,7 @@ compatibility_date = "2026-11-01"
 
 [vars]
 # Sites autorisés à appeler le relais (séparés par des virgules)
-ALLOWED_ORIGINS = "https://ackrdev.github.io,http://localhost:8080"
+ALLOWED_ORIGINS = "https://hoursplayed.app,https://www.hoursplayed.app,https://ackrdev.github.io,http://localhost:8080"
 
 # Secrets (jamais dans le dépôt) — à définir avec :
 #   npx wrangler secret put STEAM_API_KEY
