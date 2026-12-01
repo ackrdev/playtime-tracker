@@ -88,7 +88,7 @@ async function fetchPlaytime(user, env) {
       "private",
       `Le compte trouvé est « ${player.personaname} » (${player.profileurl || steamid}) et ses jeux ne sont pas visibles. ` +
         "Si c'est bien ton compte, rends publics le profil et les « Détails des jeux » dans les paramètres de confidentialité Steam (le changement peut prendre quelques minutes). " +
-        "Sinon, colle l'URL complète de ton profil Steam.",
+        "Sinon, utilise ton code ami Steam (Steam → Amis → Ajouter un ami) : il désigne ton compte exact.",
       403,
     );
   }
