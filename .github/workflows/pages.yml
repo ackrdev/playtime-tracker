@@ -24,7 +24,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Numéro de version dans les liens (évite le cache des navigateurs)
-        run: sed -i "s/__VERSION__/${GITHUB_SHA::8}/g" site/index.html site/app.js
+        run: sed -i "s/__VERSION__/${GITHUB_SHA::8}/g" site/*.html site/*.js
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

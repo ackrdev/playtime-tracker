@@ -406,3 +406,22 @@ body.intro-playing { overflow: hidden; }
   .podium-item.first { grid-column: 1 / -1; }
   .row-cover { width: 44px; height: 22px; }
 }
+
+/* ---------- Étape 3 : récap en image ---------- */
+.total-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+a.button {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 10px 16px; border-radius: 8px; font-weight: 600; text-decoration: none;
+  background: var(--accent); color: #fff; cursor: pointer;
+}
+#recap-dialog {
+  width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 32px);
+  padding: 16px; border: 1px solid var(--border); border-radius: 18px;
+  background: var(--card); color: var(--text);
+}
+#recap-dialog::backdrop { background: #000a; backdrop-filter: blur(4px); }
+#recap-dialog img { display: block; width: 100%; aspect-ratio: 1080 / 1350; max-height: calc(100vh - 160px); object-fit: contain; border-radius: 12px; background: var(--bg); }
+.recap-close-form { display: flex; justify-content: flex-end; margin: 0 0 8px; }
+.recap-close { padding: 4px 10px; }
+.recap-status:empty { display: none; }
+.recap-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 12px; }

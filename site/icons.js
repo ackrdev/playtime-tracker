@@ -52,3 +52,6 @@ export function glyphIcon(name, className = "glyph") {
   svg.append(p);
   return svg;
 }
+
+// Tracé SVG d'un logo de plateforme, pour le dessiner sur un canvas (récap en image).
+export const platformPath = (id) => PATHS[id] || PATHS.xbox;

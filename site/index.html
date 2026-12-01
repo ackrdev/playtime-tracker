@@ -72,7 +72,10 @@
         <div class="total-label">heures de jeu au total</div>
         <div class="total-sub" id="total-sub"></div>
         <div class="stat-tiles" id="stat-tiles"></div>
-        <button type="button" id="share" class="secondary">Partager mes heures</button>
+        <div class="total-actions">
+          <button type="button" id="recap">Créer mon image récap</button>
+          <button type="button" id="share" class="secondary">Partager le lien</button>
+        </div>
       </div>
 
       <div class="card area-platform">
@@ -112,6 +115,16 @@
       <p class="muted">Seules les données publiques des plateformes sont utilisées. Les heures sont mises en cache 1 h.</p>
     </footer>
   </div>
+
+  <dialog id="recap-dialog" aria-label="Ton récap en image">
+    <form method="dialog" class="recap-close-form"><button class="recap-close secondary" aria-label="Fermer">✕</button></form>
+    <p class="recap-status muted"></p>
+    <img alt="Récap de tes heures de jeu">
+    <div class="recap-actions">
+      <a class="button recap-download">Télécharger l'image</a>
+      <button type="button" class="recap-share secondary" hidden>Partager l'image</button>
+    </div>
+  </dialog>
 
   <template id="account-row">
     <div class="account-row">

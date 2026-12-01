@@ -1,5 +1,9 @@
 import { RELAY_URL, PLATFORMS } from "./config.js?v=__VERSION__";
 import { platformIcon, glyphIcon, GLYPH_NAMES, PLATFORM_ICON_IDS } from "./icons.js?v=__VERSION__";
+import { openRecap } from "./recap.js?v=__VERSION__";
+
+// Dernier résultat affiché, pour le récap en image
+const recapData = { total: 0, byPlatform: [], byGame: [], genres: [] };
 
 const $ = (sel) => document.querySelector(sel);
 const platformById = Object.fromEntries(PLATFORMS.map((p) => [p.id, p]));
@@ -349,6 +353,7 @@ async function renderGenres(games) {
 
   const total = games.reduce((s, g) => s + g.minutes, 0);
   const items = [...byGenre].map(([label, minutes]) => ({ label, minutes })).sort((a, b) => b.minutes - a.minutes);
+  recapData.genres = items.map((i) => i.label).filter((g) => g !== "Indépendant");
   renderBars($("#by-genre"), items.slice(0, 10));
   const share = Math.round((classified / Math.max(1, total)) * 100);
   $("#genres-note").textContent =
@@ -624,6 +629,7 @@ async function run(accounts) {
     countUp($("#total-hours"), hours(data.total));
     $("#total-sub").textContent =
       `sur ${results.length} compte${results.length > 1 ? "s" : ""}`;
+    Object.assign(recapData, { total: data.total, byPlatform: data.byPlatform, byGame: data.byGame, genres: [] });
     renderShare(data.byPlatform);
     renderBars($("#by-platform"), data.byPlatform);
     renderStats(data);
@@ -775,6 +781,9 @@ $("#accounts-form").addEventListener("submit", (e) => {
   submit();
 });
 $("#game-filter").addEventListener("input", renderGames);
+$("#recap").addEventListener("click", () =>
+  openRecap({ ...recapData, platforms: PLATFORMS, url: location.host + location.pathname.replace(/\/$/, "") }),
+);
 $("#share").addEventListener("click", async () => {
   const button = $("#share");
   const url = location.href;
@@ -793,7 +802,7 @@ $("#share").addEventListener("click", async () => {
   } catch {
     prompt("Copie ce lien :", url);
   }
-  setTimeout(() => (button.textContent = "Partager mes heures"), 2000);
+  setTimeout(() => (button.textContent = "Partager le lien"), 2000);
 });
 
 if (!RELAY_URL && !DEMO) {
