@@ -41,7 +41,7 @@ export async function handle(request, env, ctx) {
   const url = new URL(request.url);
   // /api/<source>?user=…          → heures de jeu
   // /api/<source>/search?q=…      → comptes correspondant à un pseudo affiché (si la source le permet)
-  const match = url.pathname.match(/^\/api\/([a-z0-9-]+)(\/search)?$/);
+  const match = url.pathname.match(/^\/api\/([a-z0-9-]+)(\/search|\/friends)?$/);
   if (url.pathname === "/" || url.pathname === "/api") {
     return json({ sources: Object.keys(SOURCES) }, 200, cors);
   }
@@ -71,11 +71,16 @@ export async function handle(request, env, ctx) {
   }
   if (!match) return json({ error: "Route inconnue", code: "not_found" }, 404, cors);
 
-  const [, sourceName, isSearch] = match;
+  const [, sourceName, sub] = match;
+  const isSearch = sub === "/search";
+  const isFriends = sub === "/friends";
   const source = SOURCES[sourceName];
   if (!source) return json({ error: `Source « ${sourceName} » non prise en charge`, code: "unknown_source" }, 404, cors);
   if (isSearch && !source.search) {
     return json({ error: "Recherche non disponible pour cette plateforme", code: "no_search" }, 404, cors);
+  }
+  if (isFriends && !source.friends) {
+    return json({ error: "Liste d'amis non disponible pour cette plateforme", code: "no_friends" }, 404, cors);
   }
 
   const user = (url.searchParams.get(isSearch ? "q" : "user") || "").trim();
@@ -84,7 +89,7 @@ export async function handle(request, env, ctx) {
   // Cache partagé par pseudo (indépendant de l'origine de la requête).
   // Pas de mise en minuscules : les BattleTag Overwatch sont sensibles à la casse.
   const cache = typeof caches !== "undefined" ? caches.default : null;
-  const kind = isSearch ? "search" : "playtime";
+  const kind = isSearch ? "search" : isFriends ? "friends" : "playtime";
   const cacheKey = new Request(`https://cache.local/${sourceName}/${kind}/${encodeURIComponent(user)}`);
   if (cache) {
     const hit = await cache.match(cacheKey);
@@ -92,7 +97,7 @@ export async function handle(request, env, ctx) {
   }
 
   try {
-    const data = isSearch ? await source.search(user, env) : await source.fetchPlaytime(user, env);
+    const data = isSearch ? await source.search(user, env) : isFriends ? await source.friends(user, env) : await source.fetchPlaytime(user, env);
     // Réponse dégradée (recherche bloquée) : pas de cache, pour réessayer la vraie recherche au prochain appel.
     if (cache && !data?.unavailable) {
       const stored = new Response(JSON.stringify(data), {

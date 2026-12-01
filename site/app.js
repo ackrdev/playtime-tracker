@@ -118,6 +118,37 @@ function needsPick(row) {
   return p.searchable && value && !row.dataset.id && !row.dataset.noSearch && !p.isDirect?.(value);
 }
 
+// Amis Steam de tes propres comptes, chargés une fois (liste d'amis publique requise).
+const steamFriendsCache = new Map();
+
+async function steamFriendMatches(query) {
+  if (DEMO) return [];
+  const mine = myAccounts.filter((a) => a.platform === "steam");
+  const lists = await Promise.all(
+    mine.map((a) => {
+      if (!steamFriendsCache.has(a.user)) {
+        steamFriendsCache.set(
+          a.user,
+          fetch(`${RELAY_URL}/api/steam/friends?user=${encodeURIComponent(a.user)}`)
+            .then((res) => (res.ok ? res.json() : { results: [] }))
+            .then((d) => d.results || [])
+            .catch(() => []),
+        );
+      }
+      return steamFriendsCache.get(a.user);
+    }),
+  );
+  const norm = (t) => (t || "").toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, "");
+  const q = norm(query);
+  if (!q) return [];
+  const seen = new Set();
+  return lists
+    .flat()
+    .filter((f) => norm(f.name).includes(q) && !seen.has(f.id) && seen.add(f.id))
+    .sort((a, b) => (norm(a.name) === q ? -1 : 0) - (norm(b.name) === q ? -1 : 0))
+    .map((f) => ({ ...f, gamesPublic: f.profilePublic, badge: "ton ami Steam" }));
+}
+
 async function searchAccounts(platform, query) {
   if (DEMO) return demoSearch(query);
   const res = await fetch(`${RELAY_URL}/api/${platform}/search?q=${encodeURIComponent(query)}`);
@@ -161,11 +192,20 @@ async function showPicker(row) {
   picker.innerHTML = `<p class="muted">Recherche des comptes « ${escapeHtml(query)} »…</p>`;
 
   let data;
-  try {
-    data = await searchAccounts(platform, query);
-  } catch {
-    // Recherche en panne : on le dit, et on laisse le visiteur décider (jamais de choix à sa place).
-    data = { total: 0, results: [], unavailable: true };
+  const [searched, fromFriends] = await Promise.all([
+    searchAccounts(platform, query).catch(() => ({ total: 0, results: [], unavailable: true })),
+    // Comparaison : d'abord parmi tes amis Steam (API officielle, jamais bloquée)
+    friend && platform === "steam" ? steamFriendMatches(query) : [],
+  ]);
+  // Recherche en panne : on le dit, et on laisse le visiteur décider (jamais de choix à sa place).
+  data = searched;
+  if (fromFriends.length) {
+    const ids = new Set(fromFriends.map((c) => c.id));
+    data = {
+      total: Math.max(data.total, fromFriends.length),
+      results: [...fromFriends, ...data.results.filter((c) => !ids.has(c.id))].slice(0, 12),
+      fromFriends: true,
+    };
   }
 
   if (!data.unavailable && data.results.length === 1 && platformById[platform].isDirect?.(query)) {
@@ -218,6 +258,7 @@ async function showPicker(row) {
     return true;
   }
   title.textContent = friend ? "Lequel est son compte ?" : "Lequel est ton compte ?";
+  if (data.fromFriends) title.textContent += " (tes amis Steam en premier)";
   const list = document.createElement("div");
   list.className = "candidates";
   list.append(...data.results.map((c) => candidateButton(row, c, p)));

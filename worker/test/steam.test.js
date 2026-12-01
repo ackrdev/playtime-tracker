@@ -38,6 +38,9 @@ beforeEach(() => {
           ? { response: { success: 1, steamid: ID } }
           : { response: { success: 42 } };
       }
+      if (u.pathname.includes("GetFriendList")) {
+        return { friendslist: { friends: [{ steamid: PRIVATE_ID, relationship: "friend" }, { steamid: "76561197960287930", relationship: "friend" }] } };
+      }
       if (u.pathname.includes("GetPlayerSummaries")) {
         const ids = u.searchParams.get("steamids").split(",");
         return {
@@ -177,6 +180,19 @@ test("code ami sans compte → aucun résultat", async () => {
     new URL(url).pathname.includes("GetPlayerSummaries") ? new Response(JSON.stringify({ response: { players: [] } })) : realFetch(url, init);
   assert.deepEqual(await (await get("/api/steam/search?q=1234567")).json(), { total: 0, results: [] });
   assert.equal((await get("/api/steam?user=1234567")).status, 404);
+});
+
+test("amis Steam : liste triée par pseudo, liste privée → 403", async () => {
+  const data = await (await get("/api/steam/friends?user=" + ID)).json();
+  assert.deepEqual(data.results.map((f) => f.name), ["Gabe", "Privé"]);
+  assert.equal(data.results[0].profilePublic, true);
+
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init) =>
+    new URL(url).pathname.includes("GetFriendList") ? new Response("", { status: 401 }) : realFetch(url, init);
+  const res = await get("/api/steam/friends?user=4294967000");
+  assert.equal(res.status, 403);
+  assert.equal((await res.json()).code, "private");
 });
 
 test("conversion du code ami", () => {

@@ -227,4 +227,44 @@ async function search(query, env) {
   return { total: found.total, results, ...(unavailable && { unavailable: true }) };
 }
 
-export default { fetchPlaytime, search };
+// ---------- Amis Steam (API officielle) ----------
+// Sert à retrouver un ami par son pseudo pour la comparaison, sans la recherche communautaire
+// (que Steam peut bloquer). La liste d'amis doit être publique.
+
+const FRIENDS_MAX = 300;
+
+async function friends(user, env) {
+  if (!env.STEAM_API_KEY) throw new SourceError("config", "Clé API Steam non configurée sur le relais", 500);
+  const steamid = await resolveSteamId(user, env);
+
+  const url = new URL(API + "/ISteamUser/GetFriendList/v1/");
+  url.search = new URLSearchParams({ key: env.STEAM_API_KEY, steamid, relationship: "friend", format: "json" });
+  const res = await fetch(url, { headers: { "User-Agent": "playtime-tracker" } });
+  // Liste d'amis privée : Steam répond 401 (ce n'est pas un problème de clé ici).
+  if (res.status === 401 || res.status === 403) {
+    throw new SourceError("private", "Ta liste d'amis Steam est privée.", 403);
+  }
+  if (res.status === 429) throw new SourceError("rate_limited", "Steam limite les requêtes, réessaie dans quelques minutes", 429);
+  if (!res.ok) throw new SourceError("upstream", `Steam a répondu ${res.status}`, 502);
+  const data = await res.json().catch(() => null);
+
+  const ids = (data?.friendslist?.friends || []).map((f) => f.steamid).slice(0, FRIENDS_MAX);
+  const players = [];
+  for (let i = 0; i < ids.length; i += 100) {
+    const summary = await callSteam("/ISteamUser/GetPlayerSummaries/v2/", { steamids: ids.slice(i, i + 100).join(",") }, env);
+    players.push(...(summary?.response?.players || []));
+  }
+  const results = players
+    .map((p) => ({
+      id: p.steamid,
+      name: p.personaname,
+      avatar: p.avatarmedium || null,
+      url: p.profileurl || `https://steamcommunity.com/profiles/${p.steamid}`,
+      country: p.loccountrycode || null,
+      profilePublic: p.communityvisibilitystate === 3,
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name, "fr"));
+  return { total: results.length, results };
+}
+
+export default { fetchPlaytime, search, friends };
