@@ -87,12 +87,15 @@ function selectAccount(row, account) {
     img.className = "mini-avatar";
     help.append(img);
   }
-  const link = document.createElement("a");
-  link.href = account.url || "#";
-  link.target = "_blank";
-  link.rel = "noopener";
-  link.textContent = "voir le profil";
-  help.append(`✓ Compte sélectionné : ${account.name} · `, link);
+  help.append(`✓ Compte sélectionné : ${account.name}`);
+  if (account.url) {
+    const link = document.createElement("a");
+    link.href = account.url;
+    link.target = "_blank";
+    link.rel = "noopener";
+    link.textContent = "voir le profil";
+    help.append(" · ", link);
+  }
   hidePicker(row);
 }
 
@@ -110,7 +113,7 @@ async function searchAccounts(platform, query) {
   return body;
 }
 
-function candidateButton(row, c) {
+function candidateButton(row, c, platform) {
   const btn = document.createElement("button");
   btn.type = "button";
   btn.className = "candidate" + (c.gamesPublic ? "" : " private");
@@ -120,9 +123,11 @@ function candidateButton(row, c) {
   else img.remove();
   btn.querySelector(".cand-name").textContent = c.name;
   btn.querySelector(".cand-meta").textContent =
-    [regionName(c.country), c.createdYear && `compte créé en ${c.createdYear}`].filter(Boolean).join(" · ") || "—";
-  btn.querySelector(".cand-badge").textContent = c.gamesPublic ? `${fmt(c.gameCount)} jeux` : "🔒 jeux privés";
-  btn.title = c.gamesPublic ? "Choisir ce compte" : "Les jeux de ce compte sont privés : ses heures ne pourront pas être lues";
+    [...(c.details || []), regionName(c.country), c.createdYear && `compte créé en ${c.createdYear}`].filter(Boolean).join(" · ") || "—";
+  btn.querySelector(".cand-badge").textContent = c.gamesPublic
+    ? c.badge || `${fmt(c.gameCount)} jeux`
+    : platform.privateLabel || "🔒 privé";
+  btn.title = c.gamesPublic ? "Choisir ce compte" : "Ce compte est privé : ses heures ne pourront pas être lues";
   btn.addEventListener("click", () => {
     selectAccount(row, c);
     continueIfReady();
@@ -153,23 +158,27 @@ async function showPicker(row) {
     return false;
   }
 
+  const p = platformById[platform];
   const title = document.createElement("p");
   title.className = "picker-title";
   if (!data.results.length) {
-    title.textContent = `Aucun compte trouvé pour « ${query} ». Vérifie l'orthographe ou colle l'URL de ton profil.`;
-    picker.replaceChildren(title);
+    title.textContent = `Aucun compte ${p.label} trouvé pour « ${query} ». Vérifie l'orthographe.`;
+    const hint = document.createElement("p");
+    hint.className = "muted small";
+    hint.textContent = p.notListedHint || "";
+    picker.replaceChildren(title, hint);
     return true;
   }
   title.textContent = "Lequel est ton compte ?";
   const list = document.createElement("div");
   list.className = "candidates";
-  list.append(...data.results.map((c) => candidateButton(row, c)));
+  list.append(...data.results.map((c) => candidateButton(row, c, p)));
   const note = document.createElement("p");
   note.className = "muted small";
-  note.textContent =
-    data.total > data.results.length
-      ? `${fmt(data.total)} comptes portent ce nom. Si le tien n'apparaît pas, colle l'URL de ton profil Steam (clic droit sur ton profil → Copier l'adresse de la page).`
-      : "Pas dans la liste ? Colle l'URL de ton profil Steam (clic droit sur ton profil → Copier l'adresse de la page).";
+  note.textContent = [
+    data.total > data.results.length && `${fmt(data.total)} comptes portent ce nom.`,
+    p.notListedHint,
+  ].filter(Boolean).join(" ");
   picker.replaceChildren(title, list, note);
   return true;
 }
@@ -225,26 +234,30 @@ function aggregate(results) {
   const byPlatform = new Map();
   const byAccount = [];
   const byGame = new Map();
-  let total = 0;
 
   for (const r of results) {
-    const label = platformById[r.platform]?.label || r.platform;
+    const platform = platformById[r.platform];
+    const label = platform?.label || r.platform;
     const accountMinutes = r.games.reduce((s, g) => s + g.minutes, 0);
-    total += accountMinutes;
     byPlatform.set(label, (byPlatform.get(label) || 0) + accountMinutes);
     byAccount.push({ label: `${r.account.name} · ${label}`, minutes: accountMinutes });
 
     for (const g of r.games) {
       // Même jeu sur plusieurs comptes ou plateformes → fusionné par nom.
       const key = g.name.toLowerCase().replace(/[^a-z0-9]/g, "");
-      const entry = byGame.get(key) || { name: g.name, icon: g.icon, minutes: 0, platforms: new Set() };
-      entry.minutes += g.minutes;
+      const entry = byGame.get(key) || { name: g.name, icon: g.icon, launcher: 0, tracker: 0, platforms: new Set() };
+      // Source « jeu entier » (ex. profil Blizzard) vs launcher (ex. Steam) : comptées à part.
+      if (platform?.tracksWholeGame) entry.tracker += g.minutes;
+      else entry.launcher += g.minutes;
+      entry.minutes = Math.max(entry.launcher, entry.tracker);
       entry.platforms.add(label);
       entry.icon ||= g.icon;
       byGame.set(key, entry);
     }
   }
 
+  // Le total part des jeux dédoublonnés, pas de la somme des comptes.
+  const total = [...byGame.values()].reduce((s, g) => s + g.minutes, 0);
   const sortDesc = (arr) => arr.sort((a, b) => b.minutes - a.minutes);
   return {
     total,
@@ -301,7 +314,8 @@ function renderStatuses(accounts, outcomes) {
       const label = platformById[a.platform].label;
       if (o.status === "fulfilled") {
         div.className = "status ok";
-        div.textContent = `✓ ${label} « ${o.value.account.name} » : ${o.value.games.length} jeux joués`;
+        const n = o.value.games.length;
+        div.textContent = `✓ ${label} « ${o.value.account.name} » : ${n} jeu${n > 1 ? "x" : ""} joué${n > 1 ? "s" : ""}`;
       } else {
         div.className = "status error";
         const shown = a.row?.querySelector("input").value.trim() || a.user;

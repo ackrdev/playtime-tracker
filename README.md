@@ -31,7 +31,8 @@ Format renvoyé par `GET /api/<source>?user=<pseudo>` :
 | Plateforme | État |
 |---|---|
 | Steam | ✅ API officielle |
-| PlayStation, Xbox, Overwatch, League of Legends | 🔜 prévues |
+| Overwatch | ✅ [OverFast API](https://overfast-api.tekrop.fr) (non officielle, sans clé) : temps de jeu total, profil de carrière public requis. Comme le profil Blizzard inclut les heures jouées via Steam, le site garde le maximum des deux au lieu de les additionner. |
+| PlayStation, Xbox, League of Legends | 🔜 prévues |
 | EA, Epic, Battle.net (launcher), Switch | ❌ temps de jeu non public |
 
 ## Mise en route
