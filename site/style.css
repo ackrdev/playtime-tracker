@@ -384,6 +384,8 @@ body.intro-playing { overflow: hidden; }
   white-space: nowrap; overflow: visible;
 }
 /* Pastille sombre : texte blanc lisible quelle que soit la couleur de la plateforme */
+.dedup-mark { color: var(--muted); margin-left: 2px; }
+.dedup-note { margin: 14px 0 0; }
 .share-label { padding: 1px 7px; border-radius: 6px; background: #0b0d12b3; color: #fff; }
 .share-seg:first-child { border-radius: 8px 0 0 8px; }
 .share-seg:last-child { border-radius: 0 8px 8px 0; }

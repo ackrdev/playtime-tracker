@@ -257,6 +257,8 @@ async function fetchAccount({ platform, user }) {
 
 // ---------- Agrégation ----------
 
+const gameKey = (name) => name.toLowerCase().replace(/[^a-z0-9]/g, "");
+
 function aggregate(results) {
   const byPlatform = new Map();
   const byAccount = [];
@@ -266,14 +268,11 @@ function aggregate(results) {
   for (const r of results) {
     const platform = platformById[r.platform];
     const label = platform?.label || r.platform;
-    const accountMinutes = r.games.reduce((s, g) => s + g.minutes, 0);
-    byPlatform.set(r.platform, (byPlatform.get(r.platform) || 0) + accountMinutes);
     gamesPerPlatform.set(r.platform, (gamesPerPlatform.get(r.platform) || 0) + r.games.length);
-    byAccount.push({ label: r.account.name, platform: r.platform, minutes: accountMinutes, games: r.games.length });
 
     for (const g of r.games) {
       // Même jeu sur plusieurs comptes ou plateformes → fusionné par nom.
-      const key = g.name.toLowerCase().replace(/[^a-z0-9]/g, "");
+      const key = gameKey(g.name);
       const entry = byGame.get(key) || { name: g.name, icon: g.icon, launcher: 0, tracker: 0, platforms: new Set(), perPlatform: new Map() };
       entry.perPlatform.set(r.platform, (entry.perPlatform.get(r.platform) || 0) + g.minutes);
       // Source « jeu entier » (ex. profil Blizzard) vs launcher (ex. Steam) : comptées à part.
@@ -287,13 +286,42 @@ function aggregate(results) {
     }
   }
 
+  // Part de chaque compte dans le total, sans doublon : les plateformes classiques comptent tout ;
+  // un compte « jeu entier » (Fortnite, Overwatch) ne compte que le surplus que les plateformes
+  // n'ont pas vu. Ainsi, la somme des plateformes (et des comptes) est égale au grand total.
+  const rawPlatform = new Map();
+  for (const r of results) {
+    const whole = platformById[r.platform]?.tracksWholeGame;
+    let counted = 0;
+    let raw = 0;
+    for (const g of r.games) {
+      raw += g.minutes;
+      if (!whole) {
+        counted += g.minutes;
+        continue;
+      }
+      const e = byGame.get(gameKey(g.name));
+      const share = e.tracker > 0 ? Math.max(0, e.tracker - e.launcher) / e.tracker : 0;
+      counted += g.minutes * share;
+    }
+    byPlatform.set(r.platform, (byPlatform.get(r.platform) || 0) + counted);
+    rawPlatform.set(r.platform, (rawPlatform.get(r.platform) || 0) + raw);
+    byAccount.push({ label: r.account.name, platform: r.platform, minutes: counted, raw, games: r.games.length });
+  }
+
   // Le total part des jeux dédoublonnés, pas de la somme des comptes.
   const total = [...byGame.values()].reduce((s, g) => s + g.minutes, 0);
   const sortDesc = (arr) => arr.sort((a, b) => b.minutes - a.minutes);
   return {
     total,
     byPlatform: sortDesc(
-      [...byPlatform].map(([id, minutes]) => ({ label: platformById[id]?.label || id, platform: id, minutes, games: gamesPerPlatform.get(id) || 0 })),
+      [...byPlatform].map(([id, minutes]) => ({
+        label: platformById[id]?.label || id,
+        platform: id,
+        minutes,
+        raw: rawPlatform.get(id) || 0,
+        games: gamesPerPlatform.get(id) || 0,
+      })),
     ),
     byAccount: sortDesc(byAccount),
     byGame: sortDesc([...byGame.values()]),
@@ -383,6 +411,7 @@ function renderSkeletons(accounts) {
   $("#total-sub").textContent = "";
   $("#stat-tiles").replaceChildren(...Array.from({ length: 4 }, () => sk("skel-tile")));
   $("#platform-share").hidden = true;
+  $("#platform-note").hidden = true;
   for (const id of ["#by-platform", "#by-account"]) $(id).replaceChildren(...[90, 65, 40].map((w) => Object.assign(sk("skel-line"), { style: `width:${w}%` })));
   $("#podium").replaceChildren(
     ...Array.from({ length: 5 }, () => {
@@ -540,11 +569,14 @@ function renderBars(container, items, { whole } = {}) {
         row.style.setProperty("--bar", `var(--pf-${i.platform})`);
       }
       row.querySelector(".bar-fill").style.width = `${(i.minutes / max) * 100}%`;
+      const deduped = i.raw != null && i.raw - i.minutes >= 30;
       row.dataset.tip = [
         `${i.label} : ${h1(i.minutes)} h`,
         pct(i.minutes, sum),
         i.games != null && `${i.games} jeu${i.games > 1 ? "x" : ""}`,
-      ].filter(Boolean).join(" · ");
+      ].filter(Boolean).join(" · ") +
+        (deduped ? ` — ${h1(i.raw)} h sur le compte, dont ${h1(i.raw - i.minutes)} h déjà comptées par tes autres plateformes` : "");
+      if (deduped) label.append(Object.assign(document.createElement("span"), { className: "dedup-mark", textContent: "*" }));
       row.tabIndex = 0;
       row.querySelector(".bar-value").textContent = `${fmt(hours(i.minutes))} h`;
       return row;
@@ -683,6 +715,12 @@ async function run(accounts) {
       `sur ${results.length} compte${results.length > 1 ? "s" : ""}`;
     Object.assign(recapData, { total: data.total, byPlatform: data.byPlatform, byGame: data.byGame, genres: [] });
     renderShare(data.byPlatform);
+    const deduped = data.byPlatform.filter((p) => p.raw - p.minutes >= 30).map((p) => p.label);
+    $("#platform-note").hidden = !deduped.length;
+    $("#platform-note").textContent = deduped.length
+      ? `* ${deduped.join(", ")} : seules les heures que tes autres plateformes n'ont pas déjà comptées sont ajoutées, ` +
+        "pour que la somme des plateformes soit égale au grand total. Survole la ligne pour voir le détail."
+      : "";
     renderBars($("#by-platform"), data.byPlatform);
     renderStats(data);
     renderPodium(data.byGame, data.total);
