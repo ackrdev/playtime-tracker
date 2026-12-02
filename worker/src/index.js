@@ -98,7 +98,9 @@ export async function handle(request, env, ctx) {
   // Pas de mise en minuscules : les BattleTag Overwatch sont sensibles à la casse.
   const cache = typeof caches !== "undefined" ? caches.default : null;
   const kind = isSearch ? "search" : isFriends ? "friends" : "playtime";
-  const cacheKey = new Request(`https://cache.local/${sourceName}/${kind}/${encodeURIComponent(user)}`);
+  // Version du format des réponses : à augmenter quand le relais ajoute des champs (vide le cache)
+  const CACHE_VERSION = "v2";
+  const cacheKey = new Request(`https://cache.local/${CACHE_VERSION}/${sourceName}/${kind}/${encodeURIComponent(user)}`);
   if (cache) {
     const hit = await cache.match(cacheKey);
     if (hit) return json(await hit.json(), 200, { ...cors, "X-Cache": "HIT" });
