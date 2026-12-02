@@ -94,3 +94,14 @@ test("genres Steam ramenés aux catégories du site", () => {
   assert.deepEqual(mapSteamGenres(["Massivement multijoueur", "RPG"]), ["MMO", "RPG"]);
   assert.deepEqual(mapSteamGenres(["Indépendant"]), ["Indépendant"]);
 });
+
+test("suggestions : genre préféré, hors jeux joués, gratuits et Nintendo", async () => {
+  const res = await handle(new Request("https://relay.test/api/suggest?genre=RPG&n=12&played=Elden%20Ring&played=The%20Witcher%203"), { ALLOWED_ORIGINS: "*" });
+  const data = await res.json();
+  assert.equal(data.genre, "RPG");
+  assert.ok(data.results.length > 0 && data.results.length <= 12);
+  assert.ok(!data.results.includes("Elden Ring"));
+  assert.ok(!data.results.some((n) => /witcher/i.test(n)));
+  assert.ok(!data.results.some((n) => /pok[eé]mon|zelda/i.test(n)));
+  assert.equal((await handle(new Request("https://relay.test/api/suggest"), { ALLOWED_ORIGINS: "*" })).status, 400);
+});

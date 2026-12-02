@@ -3,7 +3,7 @@
 // { platform, account: { id, name, avatar, url }, games: [{ id, name, minutes, icon }] }
 
 import { SourceError } from "./errors.js";
-import { handleGenres } from "./genres.js";
+import { handleGenres, suggest } from "./genres.js";
 import steam from "./sources/steam.js";
 import overwatch from "./sources/overwatch.js";
 import psn from "./sources/psn.js";
@@ -59,6 +59,14 @@ export async function handle(request, env, ctx) {
       200,
       cors,
     );
+  }
+  if (url.pathname === "/api/suggest") {
+    try {
+      return json(suggest(url), 200, { ...cors, "Cache-Control": "public, max-age=3600" });
+    } catch (err) {
+      if (err instanceof SourceError) return json({ error: err.message, code: err.code }, err.status, cors);
+      throw err;
+    }
   }
   if (url.pathname === "/api/genres") {
     try {

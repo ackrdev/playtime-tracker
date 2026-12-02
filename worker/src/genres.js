@@ -135,6 +135,54 @@ async function lookupSteam(name) {
 
 const lookup = (name, env) => (env.RAWG_API_KEY ? lookupRawg(name, env) : lookupSteam(name));
 
+// ---------- Suggestions « Ton prochain jeu » ----------
+// Jeux ou séries de la base intégrée dont le genre principal est le genre préféré du visiteur,
+// hors jeux déjà joués. Sont exclus les jeux gratuits (rien à acheter) et les exclusivités Nintendo
+// (pas vendues sous forme de clé).
+const NOT_FOR_SALE = new Set(
+  [
+    "Fortnite", "Apex Legends", "Valorant", "League of Legends", "Dota", "Dota 2", "Warframe", "Genshin Impact", "Honkai: Star Rail",
+    "Honkai Impact", "Wuthering Waves", "Zenless Zone Zero", "Marvel Rivals", "The Finals", "XDefiant", "Splitgate", "Paladins",
+    "Rogue Company", "Smite", "Brawlhalla", "MultiVersus", "Roblox", "VRChat", "Lost Ark", "Throne and Liberty", "Call of Duty: Warzone",
+    "PUBG", "PUBG: BATTLEGROUNDS", "Counter-Strike", "Overwatch", "Team Fortress", "Hearthstone", "Marvel Snap", "Legends of Runeterra",
+    "Gwent", "Pokémon Unite", "Arena of Valor", "Deadlock", "Predecessor", "Fall Guys", "Rocket League", "eFootball", "Destiny",
+    "Clash Royale", "Clash of Clans", "MapleStory", "Dofus", "Wakfu", "Neverwinter", "Albion Online", "RuneScape", "Old School RuneScape",
+    "Super Mario", "Mario", "Mario Kart", "Mario Party", "Mario + Rabbids", "The Legend of Zelda", "Zelda", "Pokémon", "Kirby", "Metroid",
+    "Splatoon", "Fire Emblem", "Xenoblade", "Animal Crossing", "Super Smash Bros", "Donkey Kong", "Advance Wars", "Wii Sports",
+    "Nintendo Switch Sports", "Rhythm Heaven", "Tetris 99", "Lego", "Mafia", "GTA", "Skyrim", "FINAL FANTASY", "DRAGON QUEST", "KINGDOM HEARTS",
+    "Pro Evolution Soccer", "NBA Live", "Spec Ops", "Gran Turismo", "Bloodborne", "Demon's Souls", "Killzone", "Resistance",
+    "Infamous", "inFAMOUS", "Dreams", "LittleBigPlanet", "Sackboy", "Astro Bot", "ASTRO's PLAYROOM",
+    "DARK SOULS", "TEKKEN", "DRAGON BALL", "NARUTO", "SOULCALIBUR", "EA SPORTS FC™", "EA SPORTS WRC", "EA SPORTS UFC", "Les Sims",
+  ].map(normalize),
+);
+
+export function suggest(url) {
+  const wanted = (url.searchParams.get("genre") || "").trim();
+  const played = url.searchParams.getAll("played").map(normalize).filter(Boolean);
+  const n = Math.min(12, Math.max(1, Number(url.searchParams.get("n")) || 6));
+  if (!wanted) throw new SourceError("bad_request", "Genre manquant", 400);
+
+  const seen = new Set();
+  const results = [];
+  for (const line of DB.split("\n")) {
+    const t = line.trim();
+    if (!t || t.startsWith("#")) continue;
+    const i = t.lastIndexOf(" : ");
+    const name = t.slice(0, i);
+    const genres = t.slice(i + 3).split(",").map((g) => g.trim());
+    const key = normalize(name);
+    if (genres[0] !== wanted || NOT_FOR_SALE.has(key) || key.length < 4 || seen.has(key)) continue;
+    // Déjà joué : un jeu joué commence par ce nom de série, ou l'inverse
+    if (played.some((p) => p.startsWith(key) || key.startsWith(p))) continue;
+    seen.add(key);
+    results.push(name);
+  }
+  // Ordre stable mais varié selon le profil (pas toujours les mêmes premiers jeux de la liste)
+  const seed = played.join("").length;
+  const picked = results.map((name, i) => [((i + 1) * 2654435761 + seed * 40503) % 4294967296, name]).sort((a, b) => a[0] - b[0]).slice(0, n);
+  return { genre: wanted, results: picked.map(([, name]) => name) };
+}
+
 export async function handleGenres(url, env, ctx) {
   const names = [...new Set(url.searchParams.getAll("g").map((n) => n.trim()).filter((n) => n && n.length <= 200))];
   if (!names.length || names.length > MAX_GAMES) {

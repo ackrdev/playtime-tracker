@@ -1,4 +1,4 @@
-import { RELAY_URL, PLATFORMS } from "./config.js?v=__VERSION__";
+import { RELAY_URL, PLATFORMS, DONATE_URL, AFFILIATE } from "./config.js?v=__VERSION__";
 import { platformIcon, glyphIcon, GLYPH_NAMES, PLATFORM_ICON_IDS } from "./icons.js?v=__VERSION__";
 import { openRecap } from "./recap.js?v=__VERSION__";
 import { t, pt, genre, relayError, applyStatic, switchLanguage, LANG, LOCALE } from "./i18n.js?v=__VERSION__";
@@ -479,6 +479,8 @@ async function renderGenres(games) {
   const total = games.reduce((s, g) => s + g.minutes, 0);
   const items = [...byGenre].map(([label, minutes]) => ({ label: genre(label), minutes, raw: label })).sort((a, b) => b.minutes - a.minutes);
   recapData.genres = items.filter((i) => i.raw !== "Indépendant").map((i) => i.label);
+  const topGenre = items.find((i) => i.raw !== "Indépendant")?.raw;
+  if (topGenre) renderNextGames(topGenre, games);
   for (const i of items) delete i.raw;
   renderBars($("#by-genre"), items.slice(0, 10));
   const share = Math.round((classified / Math.max(1, total)) * 100);
@@ -488,6 +490,39 @@ async function renderGenres(games) {
 }
 
 // ---------- Affichage ----------
+
+// ---------- « Ton prochain jeu » : suggestions du genre préféré, liens affiliés ----------
+
+function storeLink(name) {
+  const base = LANG === "fr" ? "https://www.instant-gaming.com/fr/rechercher/" : "https://www.instant-gaming.com/en/search/";
+  return `${base}?${new URLSearchParams({ q: name, igr: AFFILIATE.instantGaming })}`;
+}
+
+async function renderNextGames(rawGenre, games) {
+  const box = $("#next-games");
+  if (!AFFILIATE.instantGaming || DEMO) return (box.hidden = true);
+  const params = new URLSearchParams({ genre: rawGenre, n: "6" });
+  games.slice(0, 40).forEach((g) => params.append("played", g.name));
+  let data;
+  try {
+    const res = await fetch(`${RELAY_URL}/api/suggest?${params}`);
+    data = res.ok ? await res.json() : null;
+  } catch {}
+  if (!data?.results?.length) return (box.hidden = true);
+  $("#next-title").textContent = t("next.title", genre(rawGenre));
+  $("#next-list").replaceChildren(
+    ...data.results.map((name) => {
+      const a = document.createElement("a");
+      a.className = "next-game";
+      a.href = storeLink(name);
+      a.target = "_blank";
+      a.rel = "sponsored noopener";
+      a.textContent = name;
+      return a;
+    }),
+  );
+  box.hidden = false;
+}
 
 // Squelettes affichés pendant la recherche, à la place des résultats précédents.
 function renderSkeletons(accounts) {
@@ -534,6 +569,7 @@ function renderSkeletons(accounts) {
   $("#games-more").textContent = "";
   $("#games-note").hidden = true;
   $("#genres-card").hidden = true;
+  $("#next-games").hidden = true;
 }
 
 // Barre de répartition : une couleur par plateforme, dans l'ordre fixe des plateformes (jamais selon le rang).
@@ -1165,6 +1201,20 @@ function buildBackground() {
 }
 
 applyStatic();
+
+// Pied de page : dons et mentions légales
+{
+  const links = [];
+  if (DONATE_URL) links.push(Object.assign(document.createElement("a"), { href: DONATE_URL, target: "_blank", rel: "noopener", textContent: t("footer.donate") }));
+  if (document.querySelector('link[rel="legal"]')) links.push(Object.assign(document.createElement("a"), { href: `legal.html${LANG === "en" ? "?lang=en" : ""}`, textContent: t("footer.legal") }));
+  links.forEach((a, i) => $("#footer-links").append(...(i ? [" · ", a] : [a])));
+  $("#footer-links").hidden = !links.length;
+  const donate = $(".recap-donate");
+  if (DONATE_URL) {
+    donate.href = DONATE_URL;
+    donate.hidden = false;
+  }
+}
 document.title = t("doc.title");
 $("#lang-toggle").textContent = LANG === "fr" ? "EN" : "FR";
 $("#lang-toggle").addEventListener("click", switchLanguage);

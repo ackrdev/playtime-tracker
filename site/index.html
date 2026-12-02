@@ -110,6 +110,11 @@
       <div class="card area-top">
         <h2 data-i18n="card.top">Tes jeux les plus joués</h2>
         <ol class="podium" id="podium"></ol>
+        <div class="next-games" id="next-games" hidden>
+          <h3 class="vs-subtitle" id="next-title"></h3>
+          <div class="next-list" id="next-list"></div>
+          <p class="muted small" data-i18n="next.disclosure">Liens affiliés : le site touche une petite commission sur un achat, sans surcoût pour toi.</p>
+        </div>
       </div>
       <div class="card area-account"><h2 data-i18n="card.account">Par compte</h2><div id="by-account" class="bars"></div></div>
 
@@ -155,6 +160,7 @@
     </main>
 
     <footer>
+      <p class="footer-links" id="footer-links"></p>
       <p class="muted" data-i18n="footer">Seules les données publiques des plateformes sont utilisées. Les heures sont mises en cache 1 h.</p>
     </footer>
   </div>
@@ -166,6 +172,7 @@
     <div class="recap-actions">
       <a class="button recap-download" data-i18n="recap.download">Télécharger l'image</a>
       <button type="button" class="recap-share secondary" hidden data-i18n="recap.shareImg">Partager l'image</button>
+      <a class="button secondary recap-donate" hidden target="_blank" rel="noopener" data-i18n="donate.cta">☕ Soutenir HoursPlayed</a>
     </div>
   </dialog>
 
