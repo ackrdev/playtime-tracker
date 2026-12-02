@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HoursPlayed — Mentions légales et confidentialité</title>
+  <meta name="robots" content="noindex">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@700&display=swap">
+  <style>
+    :root { --bg: #0f1117; --text: #e8eaf0; --muted: #8b91a3; --accent: #338ced; --border: #2a2f3d; color-scheme: dark; }
+    @media (prefers-color-scheme: light) { :root { --bg: #f4f6fa; --text: #141824; --muted: #5b6475; --accent: #1f6fd1; --border: #dfe3ec; color-scheme: light; } }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 Inter, system-ui, sans-serif; }
+    main { max-width: 760px; margin: 0 auto; padding: 32px 16px 64px; }
+    h1 { font: 700 2rem/1.2 "Space Grotesk", Inter, sans-serif; margin: 24px 0 8px; }
+    h2 { font: 700 1.15rem "Space Grotesk", Inter, sans-serif; margin: 32px 0 8px; }
+    p, li { color: var(--text); }
+    .muted { color: var(--muted); }
+    a { color: var(--accent); }
+    nav { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    [lang="en"] .fr, [lang="fr"] .en { display: none; }
+  </style>
+  <script>
+    // Même langue que le site : ?lang=, dernier choix, puis langue du navigateur
+    (() => {
+      let l = new URLSearchParams(location.search).get("lang");
+      try { l = l || localStorage.getItem("lang"); } catch {}
+      l = l || ((navigator.language || "en").toLowerCase().startsWith("fr") ? "fr" : "en");
+      document.documentElement.lang = l === "fr" ? "fr" : "en";
+    })();
+  </script>
+</head>
+<body>
+<main>
+  <nav>
+    <a href="./" class="fr">← Retour au site</a><a href="./" class="en">← Back to the site</a>
+  </nav>
+
+  <!-- ===================== FRANÇAIS ===================== -->
+  <div class="fr">
+    <h1>Mentions légales et confidentialité</h1>
+    <p class="muted">Dernière mise à jour : 2 décembre 2026</p>
+
+    <h2>Éditeur</h2>
+    <p>HoursPlayed (hoursplayed.app) est édité par ackrdev, personne physique, à titre non professionnel. Conformément à l'article 6-III-2 de la loi pour la confiance dans l'économie numérique (LCEN), l'éditeur a communiqué ses éléments d'identification à l'hébergeur. Contact : <a href="mailto:contact@hoursplayed.app">contact@hoursplayed.app</a>.</p>
+
+    <h2>Hébergement</h2>
+    <p>Le site est hébergé par GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis (GitHub Pages).
+      Le service qui interroge les plateformes (« relais ») est hébergé par Cloudflare, Inc., 101 Townsend Street, San Francisco, CA 94107, États-Unis.</p>
+
+    <h2>Ce que fait le site de tes données</h2>
+    <ul>
+      <li><strong>Aucun compte, aucun mot de passe.</strong> Tu ne fournis que des pseudos ou identifiants publics de jeu.</li>
+      <li><strong>Pseudos transmis aux plateformes</strong> : pour calculer tes heures, le relais envoie les pseudos saisis aux services concernés (Steam / Valve, PlayStation Network / Sony, Xbox via OpenXBL, Overwatch via OverFast API, Fortnite via fortnite-api.com) et ne lit que des données rendues publiques par le joueur.</li>
+      <li><strong>Cache d'une heure</strong> : les résultats sont gardés temporairement (1 h) chez Cloudflare pour limiter les requêtes, puis effacés. Rien n'est stocké durablement ni revendu.</li>
+      <li><strong>Dans ton navigateur uniquement</strong> : le thème, la langue et tes derniers pseudos sont mémorisés localement (stockage du navigateur) pour ta prochaine visite. Tu peux les effacer en vidant les données du site.</li>
+      <li><strong>Statistiques de visite</strong> : Cloudflare Web Analytics mesure la fréquentation sans cookies et sans identifier les visiteurs.</li>
+      <li><strong>Liens affiliés</strong> : certains liens vers des boutiques (par exemple Instant Gaming) sont affiliés. Le site touche une commission sur un achat, sans surcoût pour toi. Ces boutiques ont leur propre politique de confidentialité et peuvent déposer des cookies sur leur site.</li>
+    </ul>
+
+    <h2>Tes droits</h2>
+    <p>Le site ne conserve pas de données personnelles au-delà du cache d'une heure. Pour toute question ou demande (accès, suppression), écris à <a href="mailto:contact@hoursplayed.app">contact@hoursplayed.app</a>. Tu peux aussi saisir la CNIL (cnil.fr).</p>
+
+    <h2>Marques</h2>
+    <p>HoursPlayed est un projet indépendant, non affilié à Valve, Sony Interactive Entertainment, Microsoft, Blizzard Entertainment, Epic Games ou Riot Games. Les noms et logos cités appartiennent à leurs propriétaires respectifs et ne servent qu'à identifier les plateformes. Les temps de jeu sont ceux publiés par chaque plateforme et peuvent être incomplets.</p>
+  </div>
+
+  <!-- ===================== ENGLISH ===================== -->
+  <div class="en">
+    <h1>Legal notice and privacy</h1>
+    <p class="muted">Last updated: December 2, 2026</p>
+
+    <h2>Publisher</h2>
+    <p>HoursPlayed (hoursplayed.app) is published by ackrdev, an individual, on a non-professional basis. As allowed by French law (LCEN, article 6-III-2), the publisher has provided their identification details to the host. Contact: <a href="mailto:contact@hoursplayed.app">contact@hoursplayed.app</a>.</p>
+
+    <h2>Hosting</h2>
+    <p>The site is hosted by GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, USA (GitHub Pages).
+      The service that queries the platforms (the “relay”) is hosted by Cloudflare, Inc., 101 Townsend Street, San Francisco, CA 94107, USA.</p>
+
+    <h2>What the site does with your data</h2>
+    <ul>
+      <li><strong>No account, no password.</strong> You only provide public gaming usernames or IDs.</li>
+      <li><strong>Usernames sent to the platforms</strong>: to count your hours, the relay sends the usernames you type to the relevant services (Steam / Valve, PlayStation Network / Sony, Xbox via OpenXBL, Overwatch via OverFast API, Fortnite via fortnite-api.com) and only reads data the player made public.</li>
+      <li><strong>One-hour cache</strong>: results are kept temporarily (1 hour) at Cloudflare to limit requests, then deleted. Nothing is stored long-term or sold.</li>
+      <li><strong>In your browser only</strong>: theme, language and your latest usernames are remembered locally (browser storage) for your next visit. Clear the site's data to remove them.</li>
+      <li><strong>Visit statistics</strong>: Cloudflare Web Analytics measures traffic without cookies and without identifying visitors.</li>
+      <li><strong>Affiliate links</strong>: some links to stores (for example Instant Gaming) are affiliate links. The site earns a commission on purchases at no extra cost to you. These stores have their own privacy policies and may set cookies on their sites.</li>
+    </ul>
+
+    <h2>Your rights</h2>
+    <p>The site keeps no personal data beyond the one-hour cache. For any question or request (access, deletion), write to <a href="mailto:contact@hoursplayed.app">contact@hoursplayed.app</a>. You can also contact your data protection authority.</p>
+
+    <h2>Trademarks</h2>
+    <p>HoursPlayed is an independent project, not affiliated with Valve, Sony Interactive Entertainment, Microsoft, Blizzard Entertainment, Epic Games or Riot Games. Names and logos belong to their respective owners and are only used to identify the platforms. Playtimes are those published by each platform and may be incomplete.</p>
+  </div>
+</main>
+</body>
+</html>
