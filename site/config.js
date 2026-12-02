@@ -3,8 +3,8 @@
 export const RELAY_URL = "https://playtime-tracker-relay.versepro.workers.dev";
 
 // Monétisation : laissés vides, le bouton de dons et la carte « Ton prochain jeu » restent cachés.
-export const DONATE_URL = ""; // ex. "https://ko-fi.com/tonpseudo"
-export const AFFILIATE = { instantGaming: "" }; // identifiant d'affilié Instant Gaming (paramètre igr)
+export const DONATE_URL = "https://ko-fi.com/ackrdev";
+export const AFFILIATE = { instantGaming: "gamer-67ff6e" }; // identifiant d'affilié Instant Gaming (paramètre igr)
 
 // Plateformes proposées dans le formulaire. `available: false` = affichée mais pas encore branchée.
 export const PLATFORMS = [
