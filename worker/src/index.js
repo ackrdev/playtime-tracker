@@ -66,7 +66,8 @@ export async function handle(request, env, ctx) {
     const res = await fetch(`https://xbl.io/api/v2/account/${url.searchParams.get("xuid")}`, { headers: { "X-Authorization": env.OPENXBL_API_KEY, Accept: "application/json" } });
     const body = await res.json().catch(() => null);
     const settings = (body?.content ?? body)?.profileUsers?.[0]?.settings?.map((x) => x.id);
-    return json({ status: res.status, shape: shape(body), settingIds: settings }, 200, cors);
+    const c = body?.content ?? {};
+    return json({ status: res.status, code: body?.code, limit: { current: c.currentRequests, max: c.maxRequests, period: c.periodInSeconds, type: c.limitType }, shape: shape(body), settingIds: settings }, 200, cors);
   }
   if (url.pathname === "/api/genres") {
     try {
