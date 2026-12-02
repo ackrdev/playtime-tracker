@@ -2,6 +2,9 @@
 // Exemple : "https://playtime-tracker-relay.<ton-sous-domaine>.workers.dev"
 export const RELAY_URL = "https://playtime-tracker-relay.versepro.workers.dev";
 
+// Wrapped de l'année : bouton et bandeau visibles jusqu'à la date indiquée (inclus).
+export const WRAPPED = { year: 2026, until: "2027-01-31" };
+
 // Monétisation : laissés vides, le bouton de dons et la carte « Ton prochain jeu » restent cachés.
 export const DONATE_URL = "https://ko-fi.com/ackrdev";
 export const AFFILIATE = { instantGaming: "gamer-67ff6e" }; // identifiant d'affilié Instant Gaming (paramètre igr)

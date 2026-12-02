@@ -104,6 +104,8 @@ async function fetchPlaytime(user, env) {
         : null,
       // Bannière de la boutique (460×215), pour les vignettes et le podium
       cover: `https://cdn.cloudflare.steamstatic.com/steam/apps/${g.appid}/header.jpg`,
+      // Date de dernière partie (Steam la donne en secondes Unix ; 0 = inconnue)
+      lastPlayed: g.rtime_last_played ? new Date(g.rtime_last_played * 1000).toISOString() : null,
     }))
     .sort((a, b) => b.minutes - a.minutes);
 

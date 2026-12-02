@@ -1,4 +1,4 @@
-import { RELAY_URL, PLATFORMS, DONATE_URL, AFFILIATE } from "./config.js?v=__VERSION__";
+import { RELAY_URL, PLATFORMS, DONATE_URL, AFFILIATE, WRAPPED } from "./config.js?v=__VERSION__";
 import { platformIcon, glyphIcon, GLYPH_NAMES, PLATFORM_ICON_IDS } from "./icons.js?v=__VERSION__";
 import { openRecap } from "./recap.js?v=__VERSION__";
 import { t, pt, genre, relayError, applyStatic, switchLanguage, LANG, LOCALE } from "./i18n.js?v=__VERSION__";
@@ -379,6 +379,7 @@ function aggregate(results) {
       entry.platforms.add(r.platform);
       entry.icon ||= g.icon;
       entry.cover ||= g.cover || null;
+      if (g.lastPlayed && (!entry.lastPlayed || g.lastPlayed > entry.lastPlayed)) entry.lastPlayed = g.lastPlayed;
       byGame.set(key, entry);
     }
   }
@@ -830,7 +831,7 @@ async function run(accounts) {
   button.textContent = t("form.searching");
   $("#results").hidden = false;
   renderSkeletons(accounts);
-  $("#recap").disabled = $("#share").disabled = true;
+  $("#recap").disabled = $("#share").disabled = $("#wrapped").disabled = true;
 
   try {
     const outcomes = await Promise.allSettled(accounts.map(fetchAccount));
@@ -866,7 +867,7 @@ async function run(accounts) {
   } finally {
     button.disabled = false;
     button.textContent = t("form.submit");
-    $("#recap").disabled = $("#share").disabled = false;
+    $("#recap").disabled = $("#share").disabled = $("#wrapped").disabled = false;
   }
 }
 
@@ -1088,7 +1089,13 @@ function demoData(platform, user) {
     setTimeout(() => resolve({
       platform,
       account: { id: user, name: demoNames[user] || user },
-      games: names.filter(() => rand() > 0.3).map((name, i) => ({ id: String(i), name, minutes: Math.round(rand() * 30000), cover: DEMO_COVERS[name] || null })),
+      games: names.filter(() => rand() > 0.3).map((name, i) => ({
+        id: String(i),
+        name,
+        minutes: Math.round(rand() * 30000),
+        cover: DEMO_COVERS[name] || null,
+        lastPlayed: new Date(Date.UTC(rand() > 0.35 ? 2026 : 2025, Math.floor(rand() * 12), 1 + Math.floor(rand() * 27))).toISOString(),
+      })),
     }), 300),
   );
 }
@@ -1257,6 +1264,22 @@ $("#theme-toggle").addEventListener("click", () => {
 });
 matchMedia("(prefers-color-scheme: light)").addEventListener("change", syncThemeButton);
 syncThemeButton();
+
+// ---------- Wrapped de l'année (saisonnier) ----------
+const wrappedActive = WRAPPED && new Date() <= new Date(`${WRAPPED.until}T23:59:59`);
+if (wrappedActive) {
+  $("#wrapped").textContent = t("wrapped.button", WRAPPED.year);
+  $("#wrapped").hidden = false;
+  $("#wrapped-banner").textContent = t("wrapped.banner", WRAPPED.year);
+  $("#wrapped-banner").hidden = false;
+  $("#wrapped-banner").addEventListener("click", (e) => {
+    e.preventDefault();
+    $("#accounts input")?.focus();
+  });
+  $("#wrapped").addEventListener("click", () =>
+    openRecap({ ...recapData, platforms: PLATFORMS, url: location.host + location.pathname.replace(/\/$/, ""), year: WRAPPED.year }, "wrapped"),
+  );
+}
 
 $("#recap").addEventListener("click", () =>
   openRecap({ ...recapData, platforms: PLATFORMS, url: location.host + location.pathname.replace(/\/$/, "") }),

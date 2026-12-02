@@ -244,21 +244,195 @@ export async function drawRecap({ total, byPlatform, byGame, genres, platforms, 
 }
 
 // Fenêtre d'aperçu : image + télécharger / partager
-export async function openRecap(data) {
+// ---------- Wrapped de l'année : format story 1080×1920 ----------
+// Les plateformes ne publient pas d'heures par année : on montre les jeux LANCÉS dans l'année
+// (date de dernière partie) et leurs heures cumulées depuis toujours, en le disant clairement.
+
+export function wrappedStats(byGame, year) {
+  const games = byGame.filter((g) => g.minutes > 0 && g.lastPlayed && new Date(g.lastPlayed).getUTCFullYear() === year);
+  const minutes = games.reduce((acc, g) => acc + g.minutes, 0);
+  const platforms = [...new Set(games.flatMap((g) => [...g.platforms]))];
+  return { games, minutes, platforms };
+}
+
+export async function drawWrapped({ total, byGame, genres, platforms, url, year }) {
+  await Promise.all([
+    document.fonts.load('700 300px "Space Grotesk"'),
+    document.fonts.load('400 32px "Inter"'),
+    document.fonts.load('600 32px "Inter"'),
+  ]).catch(() => {});
+  const SW = 1080;
+  const SH = 1920;
+  const P = 90;
+  const c = { bg: "#0b0d14", text: "#f1f3f8", muted: "#9aa1b4", card: "#161a26", border: "#2a2f3d", gold: "#f2c94c", a: "#338ced", b: "#00a888", m: "#e24d8b" };
+  const display = '"Space Grotesk", "Inter", system-ui, sans-serif';
+  const body = '"Inter", system-ui, sans-serif';
+  const pf = (id) => css(`--pf-${id}`, c.a);
+  const stats = wrappedStats(byGame, year);
+
+  const canvas = document.createElement("canvas");
+  canvas.width = SW;
+  canvas.height = SH;
+  const ctx = canvas.getContext("2d");
+
+  // Fond festif : halos colorés + confettis
+  ctx.fillStyle = c.bg;
+  ctx.fillRect(0, 0, SW, SH);
+  for (const [x, y, rad, col] of [[100, 120, 900, c.a], [1050, 520, 800, c.m], [200, 1500, 900, c.b], [1000, 1900, 700, c.a]]) {
+    const g = ctx.createRadialGradient(x, y, 0, x, y, rad);
+    g.addColorStop(0, col + "55");
+    g.addColorStop(1, col + "00");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, SW, SH);
+  }
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
+  for (let i = 0; i < 70; i++) {
+    ctx.save();
+    ctx.translate(rnd() * SW, rnd() * SH);
+    ctx.rotate(rnd() * Math.PI);
+    ctx.fillStyle = [c.a, c.b, c.m, c.gold][i % 4] + "70";
+    ctx.fillRect(-6, -2, 12, 4);
+    ctx.restore();
+  }
+
+  // En-tête
+  drawLogo(ctx, P, 90, 64, c.a);
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = c.text;
+  ctx.font = `700 38px ${display}`;
+  ctx.fillText("HoursPlayed", P + 86, 123);
+
+  // Grande année
+  ctx.textBaseline = "alphabetic";
+  ctx.fillStyle = c.muted;
+  ctx.font = `600 34px ${body}`;
+  ctx.fillText(t("wrapped.kicker"), P, 300);
+  ctx.font = `700 300px ${display}`;
+  const yearGrad = ctx.createLinearGradient(P, 0, SW - P, 0);
+  yearGrad.addColorStop(0, c.a);
+  yearGrad.addColorStop(0.5, c.m);
+  yearGrad.addColorStop(1, c.gold);
+  ctx.fillStyle = yearGrad;
+  ctx.fillText(String(year), P - 10, 540);
+
+  // Chiffres clés de l'année
+  const block = (y, value, label) => {
+    ctx.fillStyle = c.text;
+    ctx.font = `700 110px ${display}`;
+    ctx.fillText(value, P, y);
+    const w = ctx.measureText(value).width;
+    ctx.fillStyle = c.muted;
+    ctx.font = `500 34px ${body}`;
+    ctx.fillText(fit(ctx, label, SW - P * 2 - w - 24), P + w + 24, y - 8);
+  };
+  const hasYear = stats.games.length > 0;
+  if (hasYear) {
+    block(690, fmt(stats.games.length), t("wrapped.games", stats.games.length));
+    block(820, `${fmt(hours(stats.minutes))} h`, t("wrapped.hoursOn"));
+  } else {
+    block(690, `${fmt(hours(total))} h`, t("wrapped.lifetime"));
+  }
+
+  // Top 5 de l'année (ou de toujours à défaut)
+  const top = (hasYear ? stats.games : byGame.filter((g) => g.minutes > 0)).slice(0, 5);
+  let y = 910;
+  ctx.fillStyle = c.muted;
+  ctx.font = `600 30px ${body}`;
+  ctx.fillText(hasYear ? t("wrapped.top", year) : t("recap.top"), P, y);
+  y += 28;
+  const rowH = 90;
+  top.forEach((g, i) => {
+    const ry = y + i * (rowH + 10);
+    ctx.fillStyle = c.card + "e6";
+    roundRect(ctx, P, ry, SW - P * 2, rowH, 22);
+    ctx.fill();
+    ctx.strokeStyle = i === 0 ? c.gold + "bb" : c.border;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = i === 0 ? c.gold : c.muted;
+    ctx.font = `700 40px ${display}`;
+    ctx.fillText(`#${i + 1}`, P + 28, ry + rowH / 2);
+    ctx.textAlign = "right";
+    ctx.fillStyle = c.text;
+    ctx.font = `700 42px ${display}`;
+    const hText = `${fmt(hours(g.minutes))} h`;
+    ctx.fillText(hText, SW - P - 28, ry + rowH / 2);
+    const hW = ctx.measureText(hText).width;
+    ctx.textAlign = "left";
+    const ids = [...g.platforms];
+    const iconsW = ids.length * 40;
+    ids.forEach((id, k) => drawIcon(ctx, id, SW - P - 28 - hW - 28 - iconsW + k * 40, ry + rowH / 2 - 15, 30, pf(id)));
+    ctx.fillStyle = c.text;
+    ctx.font = `600 36px ${body}`;
+    const nameX = P + 120;
+    ctx.fillText(fit(ctx, g.name, SW - P - 28 - hW - 28 - iconsW - 20 - nameX), nameX, ry + rowH / 2);
+    ctx.textBaseline = "alphabetic";
+  });
+  y += top.length * (rowH + 10) + 50;
+
+  // Genre favori, plateformes de l'année, total depuis toujours
+  const line = (label, value, yy) => {
+    ctx.fillStyle = c.muted;
+    ctx.font = `400 34px ${body}`;
+    ctx.fillText(label, P, yy);
+    const lw = ctx.measureText(label).width;
+    ctx.fillStyle = c.text;
+    ctx.font = `600 34px ${body}`;
+    ctx.fillText(fit(ctx, value, SW - P * 2 - lw - 8), P + lw + 8, yy);
+  };
+  if (genres?.length) {
+    line(t("wrapped.genre"), genres[0], y);
+    y += 62;
+  }
+  const yearPlatforms = hasYear ? stats.platforms : [];
+  if (yearPlatforms.length) {
+    ctx.fillStyle = c.muted;
+    ctx.font = `400 34px ${body}`;
+    const label = t("wrapped.platforms");
+    ctx.fillText(label, P, y);
+    let x = P + ctx.measureText(label).width + 14;
+    for (const id of yearPlatforms) {
+      drawIcon(ctx, id, x, y - 30, 38, pf(id));
+      x += 52;
+    }
+    y += 62;
+  }
+  const days = Math.round(total / 60 / 24);
+  line(t("wrapped.allTime"), t("wrapped.allTimeValue", fmt(hours(total)), fmt(days)), y);
+
+  // Pied : appel à l'action + précision honnête
+  ctx.fillStyle = c.text;
+  ctx.font = `700 46px ${display}`;
+  ctx.fillText(t("wrapped.cta"), P, SH - 160);
+  ctx.fillStyle = c.a;
+  ctx.font = `700 46px ${display}`;
+  ctx.fillText(url, P, SH - 102);
+  if (hasYear) {
+    ctx.fillStyle = c.muted;
+    ctx.font = `400 24px ${body}`;
+    ctx.fillText(fit(ctx, t("wrapped.note"), SW - P * 2), P, SH - 50);
+  }
+  return canvas;
+}
+
+export async function openRecap(data, kind = "recap") {
   const dialog = document.querySelector("#recap-dialog");
   const img = dialog.querySelector("img");
   const status = dialog.querySelector(".recap-status");
   img.removeAttribute("src");
+  img.style.aspectRatio = kind === "wrapped" ? "1080 / 1920" : "1080 / 1350";
   status.textContent = t("recap.creating");
   dialog.showModal();
 
-  const canvas = await drawRecap(data);
+  const canvas = kind === "wrapped" ? await drawWrapped(data) : await drawRecap(data);
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
   const objectUrl = URL.createObjectURL(blob);
   img.src = objectUrl;
   status.textContent = "";
 
-  const file = new File([blob], t("recap.file"), { type: "image/png" });
+  const file = new File([blob], kind === "wrapped" ? t("wrapped.file", data.year) : t("recap.file"), { type: "image/png" });
   const download = dialog.querySelector(".recap-download");
   download.href = objectUrl;
   download.download = file.name;
@@ -267,7 +441,8 @@ export async function openRecap(data) {
   share.hidden = !(navigator.canShare && navigator.canShare({ files: [file] }));
   share.onclick = async () => {
     try {
-      await navigator.share({ files: [file], title: t("share.title"), text: t("recap.shareText", fmt(hours(data.total))) });
+      const text = kind === "wrapped" ? t("wrapped.shareText", data.year) : t("recap.shareText", fmt(hours(data.total)));
+      await navigator.share({ files: [file], title: t("share.title"), text });
     } catch {
       // partage annulé
     }

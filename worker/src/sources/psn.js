@@ -157,14 +157,18 @@ async function fetchPlaytime(user, env) {
     const minutes = durationToMinutes(t.playDuration);
     const key = t.concept?.id ? `c${t.concept.id}` : t.titleId;
     const entry = byGame.get(key);
-    if (entry) entry.minutes += minutes;
-    else
+    const last = t.lastPlayedDateTime || null;
+    if (entry) {
+      entry.minutes += minutes;
+      if (last && (!entry.lastPlayed || last > entry.lastPlayed)) entry.lastPlayed = last;
+    } else
       byGame.set(key, {
         id: key,
         name: t.concept?.name || t.localizedName || t.name,
         minutes,
         icon: t.localizedImageUrl || t.imageUrl || null,
         cover: t.localizedImageUrl || t.imageUrl || null,
+        lastPlayed: last, // date de dernière partie (ISO), pour le Wrapped de l'année
       });
   }
 

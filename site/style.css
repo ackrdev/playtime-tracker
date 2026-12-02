@@ -605,3 +605,15 @@ button:focus-visible, a.button:focus-visible, .tab:focus-visible { outline-offse
   .support-card { grid-template-columns: auto 1fr; }
   .support-btn { grid-column: 1 / -1; }
 }
+
+/* ---------- Wrapped de l'année ---------- */
+.wrapped-banner {
+  display: inline-flex; align-items: center; gap: 8px; margin-bottom: 4px;
+  padding: 7px 14px; border-radius: 999px; font-size: .9rem; font-weight: 600; text-decoration: none; color: var(--text);
+  background: linear-gradient(90deg, color-mix(in srgb, #338ced 22%, transparent), color-mix(in srgb, #e24d8b 22%, transparent));
+  border: 1px solid color-mix(in srgb, #e24d8b 40%, transparent);
+}
+.wrapped-banner[hidden] { display: none; }
+.wrapped-banner::before { content: "🎉"; }
+.wrapped-btn { background: linear-gradient(90deg, #1f6fd1, #c2386f); border: 0; }
+@media (min-width: 980px) { .hero h1 { margin-top: 24px; } }
