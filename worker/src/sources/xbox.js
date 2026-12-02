@@ -29,6 +29,11 @@ async function callXbl(path, env, init = {}) {
   if (res.status === 429) throw new SourceError("rate_limited", "Trop de recherches Xbox en ce moment, réessaie dans une heure", 429);
   if (res.status >= 500) throw new SourceError("upstream", "Les serveurs Xbox ne répondent pas, réessaie plus tard", 502);
   const raw = await res.json().catch(() => null);
+  // Quota OpenXBL dépassé : réponse 200 dont le contenu décrit la limite au lieu des données.
+  const c = raw?.content;
+  if (c && typeof c === "object" && ("limitType" in c || ("maxRequests" in c && "currentRequests" in c))) {
+    throw new SourceError("rate_limited", "Trop de recherches Xbox en ce moment, réessaie dans une heure", 429);
+  }
   // OpenXBL enveloppe ses réponses : { content: {...}, code }
   const body = raw && typeof raw === "object" && "content" in raw ? raw.content : raw;
   return { status: res.status, body };

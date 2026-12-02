@@ -110,3 +110,11 @@ test("clé absente → plateforme indisponible", async () => {
   const res = await handle(new Request("https://relay.test/api/xbox?user=Major%20Nelson"), { ALLOWED_ORIGINS: "*" });
   assert.equal(res.status, 503);
 });
+
+test("quota OpenXBL dépassé (réponse 200 décrivant la limite) → 429 et non « introuvable »", async () => {
+  globalThis.fetch = async () =>
+    new Response(JSON.stringify({ content: { version: 1, currentRequests: 151, maxRequests: 150, periodInSeconds: 3600, limitType: "Rate" }, code: 200 }), { status: 200 });
+  const res = await get(`/api/xbox?user=${XUID}`);
+  assert.equal(res.status, 429);
+  assert.equal((await res.json()).code, "rate_limited");
+});
