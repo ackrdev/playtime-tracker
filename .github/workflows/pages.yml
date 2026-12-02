@@ -29,5 +29,9 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
+      # GitHub met parfois quelques secondes à enregistrer l'archive : sans pause, le déploiement
+      # échoue par intermittence avec « No artifacts named github-pages were found ».
+      - name: Laisser GitHub enregistrer l'archive
+        run: sleep 15
       - id: deployment
         uses: actions/deploy-pages@v4
