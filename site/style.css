@@ -1,12 +1,20 @@
+/* Thème Arcade : borne d'arcade de nuit (direction tirée de Hallmark, thème « arcade : ember/grille »).
+   Couleurs des plateformes inchangées (palette validée daltonisme, ordre fixe : ne pas permuter). */
 :root {
-  --bg: #0f1117;
-  --card: #181b24;
-  --border: #2a2f3d;
-  --text: #e8eaf0;
-  --muted: #8b91a3;
-  --accent: #338ced;
-  --accent-2: #00a888;
-  /* Couleur fixe par plateforme (palette validée daltonisme, ordre fixe : ne pas permuter) */
+  --bg: oklch(14% 0.04 312);          /* fond aubergine */
+  --card: oklch(18.5% 0.042 312);     /* puits */
+  --card-2: oklch(23% 0.045 312);
+  --border: oklch(34% 0.05 312);      /* filets */
+  --text: oklch(95% 0.014 315);
+  --muted: oklch(71% 0.024 315);
+  --accent: oklch(66% 0.215 40);      /* ember : action principale */
+  --accent-text: oklch(66% 0.215 40); /* ember lisible en texte */
+  --accent-2: oklch(88% 0.195 115);   /* acid : chiffres, ombres dures */
+  --accent-ink: oklch(14% 0.04 312);  /* texte posé sur ember ou acid */
+  --hard-shadow: oklch(88% 0.195 115);
+  --crt-r: oklch(63% 0.24 25);
+  --crt-c: oklch(78% 0.14 200);
+  --shade: oklch(8% 0.02 315);
   --pf-steam: #338ced;
   --pf-overwatch: #e76624;
   --pf-psn: #00a888;
@@ -15,36 +23,46 @@
   --pf-fortnite: #0aac23;
   --me: #338ced;
   --friend: #e24d8b;
-  --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
-  --ok: #4cc38a;
-  --error: #ff6b6b;
-  --button: #1f6fd1;          /* fond des boutons : texte blanc à 4,9:1 */
-  --tip-bg: #0b0d12;
-  --intro-bg: #161a26;
-  --notice-bg: #2a2414;
-  --notice-text: #f3d38a;
-  --gold: #f2c94c;
-  --shadow: #000;
+  --font-display: "Bungee", "Impact", sans-serif;
+  --font-body: "Chivo", ui-sans-serif, system-ui, sans-serif;
+  --font-figure: "Silkscreen", ui-monospace, monospace;
+  --ok: oklch(80% 0.17 150);
+  --error: oklch(72% 0.17 25);
+  --button: var(--accent);
+  --tip-bg: oklch(8% 0.02 315);
+  --tip-text: oklch(95% 0.014 315);
+  --intro-bg: oklch(18.5% 0.042 312);
+  --notice-bg: oklch(25% 0.06 70);
+  --notice-text: oklch(88% 0.12 85);
+  --gold: oklch(88% 0.195 115);
+  --shadow: oklch(8% 0.02 315);
+  --white: oklch(99% 0.004 312);
   color-scheme: dark;
 }
 
-/* Thème clair : réglage de l'appareil, ou choix explicite (bouton soleil / lune) */
+/* Thème clair : « borne en plein jour » — papier lilas très clair, encre aubergine, ombres dures à l'encre */
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) {
-    --bg: #f4f6fa; --card: #ffffff; --border: #dfe3ec; --text: #141824; --muted: #5b6475;
-    --accent: #257de0; --accent-2: #00a083;
+    --bg: oklch(96.5% 0.012 312); --card: oklch(99.5% 0.004 312); --card-2: oklch(93% 0.016 312);
+    --border: oklch(80% 0.03 312); --text: oklch(21% 0.045 312); --muted: oklch(45% 0.03 312);
+    --accent: oklch(62% 0.2 40); --accent-text: oklch(52% 0.19 40); --accent-2: oklch(50% 0.15 128);
+    --hard-shadow: oklch(21% 0.045 312); --shade: oklch(21% 0.045 312);
     --pf-steam: #257de0; --pf-overwatch: #f47230; --pf-psn: #00b894; --pf-xbox: #f2a600; --pf-riot: #ee7fac; --pf-fortnite: #008a17;
-    --ok: #17804a; --error: #c4372f; --me: #257de0; --friend: #d94a86;
-    --tip-bg: #141824; --intro-bg: #ffffff; --notice-bg: #fff8e6; --notice-text: #7a5200; --gold: #c99400; --shadow: #3a4a6b55;
+    --ok: oklch(45% 0.13 150); --error: oklch(50% 0.19 25); --me: #257de0; --friend: #d94a86;
+    --tip-bg: oklch(21% 0.045 312); --tip-text: oklch(97% 0.01 312); --intro-bg: oklch(99.5% 0.004 312);
+    --notice-bg: oklch(95% 0.05 85); --notice-text: oklch(40% 0.1 70); --gold: oklch(52% 0.19 40); --shadow: oklch(21% 0.045 312);
     color-scheme: light;
   }
 }
 :root[data-theme="light"] {
-  --bg: #f4f6fa; --card: #ffffff; --border: #dfe3ec; --text: #141824; --muted: #5b6475;
-  --accent: #257de0; --accent-2: #00a083;
+  --bg: oklch(96.5% 0.012 312); --card: oklch(99.5% 0.004 312); --card-2: oklch(93% 0.016 312);
+  --border: oklch(80% 0.03 312); --text: oklch(21% 0.045 312); --muted: oklch(45% 0.03 312);
+  --accent: oklch(62% 0.2 40); --accent-text: oklch(52% 0.19 40); --accent-2: oklch(50% 0.15 128);
+  --hard-shadow: oklch(21% 0.045 312); --shade: oklch(21% 0.045 312);
   --pf-steam: #257de0; --pf-overwatch: #f47230; --pf-psn: #00b894; --pf-xbox: #f2a600; --pf-riot: #ee7fac; --pf-fortnite: #008a17;
-  --ok: #17804a; --error: #c4372f; --me: #257de0; --friend: #d94a86;
-  --tip-bg: #141824; --intro-bg: #ffffff; --notice-bg: #fff8e6; --notice-text: #7a5200; --gold: #c99400; --shadow: #3a4a6b55;
+  --ok: oklch(45% 0.13 150); --error: oklch(50% 0.19 25); --me: #257de0; --friend: #d94a86;
+  --tip-bg: oklch(21% 0.045 312); --tip-text: oklch(97% 0.01 312); --intro-bg: oklch(99.5% 0.004 312);
+  --notice-bg: oklch(95% 0.05 85); --notice-text: oklch(40% 0.1 70); --gold: oklch(52% 0.19 40); --shadow: oklch(21% 0.045 312);
   color-scheme: light;
 }
 
@@ -580,7 +598,7 @@ button:focus-visible, a.button:focus-visible, .tab:focus-visible { outline-offse
 }
 .next-game::after { content: "↗"; color: var(--muted); font-size: .8em; }
 .next-game:hover { border-color: var(--accent); }
-.footer-links { margin: 0 0 6px; }
+.footer-links { margin: 0 0 6px; display: flex; flex-wrap: wrap; gap: 6px 20px; }
 .footer-links[hidden] { display: none; }
 .footer-links a { color: var(--accent); text-decoration: none; }
 .footer-links a:hover { text-decoration: underline; }
@@ -617,3 +635,219 @@ button:focus-visible, a.button:focus-visible, .tab:focus-visible { outline-offse
 .wrapped-banner::before { content: "🎉"; }
 .wrapped-btn { background: linear-gradient(90deg, #1f6fd1, #c2386f); border: 0; }
 @media (min-width: 980px) { .hero h1 { margin-top: 24px; } }
+
+/* =====================================================================
+   COUCHE ARCADE — remplace l'habillage « généré » (halos, dégradés de
+   texte, flou, petits titres en capitales espacées, cartes imbriquées).
+   ===================================================================== */
+
+body {
+  font: 400 16px/1.6 var(--font-body);
+  background: var(--bg);
+  min-height: 100dvh;
+}
+
+/* Texture d'écran : grille RGB verticale + lignes de balayage, statique, très légère */
+.bg-deco {
+  background-image:
+    repeating-linear-gradient(to right, color-mix(in oklab, var(--crt-r) 4%, transparent) 0 1px, color-mix(in oklab, var(--accent-2) 3%, transparent) 1px 2px, color-mix(in oklab, var(--crt-c) 4%, transparent) 2px 3px),
+    repeating-linear-gradient(to bottom, transparent 0 2px, color-mix(in oklab, var(--shade) 14%, transparent) 2px 3px);
+  background-size: auto;
+  mask-image: none;
+}
+.bg-icon { display: none; }
+
+/* Marque et titre principal : Bungee, capitales, léger décalage RGB façon écran cathodique */
+.brand { font-family: var(--font-display); font-weight: 400; font-size: 1.1rem; letter-spacing: 0; text-transform: uppercase; }
+.logo rect { fill: var(--accent); }
+header h1 {
+  font-family: var(--font-display); font-weight: 400; text-transform: uppercase; letter-spacing: 0;
+  line-height: 1.02; overflow-wrap: break-word; min-width: 0;
+  text-shadow: -1.5px 0 0 var(--crt-r), 1.5px 0 0 var(--crt-c);
+}
+header h1 .hl { background: none; -webkit-background-clip: border-box; background-clip: border-box; color: var(--accent-2); }
+:root[data-theme="light"] header h1 .hl { color: var(--accent-text); }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) header h1 .hl { color: var(--accent-text); } }
+header p { font-size: 1.1rem; max-width: 34rem; }
+
+/* Titres de section : Chivo 900, casse normale, assez grands pour structurer la page */
+h2 { font-family: var(--font-body); font-weight: 900; font-size: 1.45rem; line-height: 1.1; letter-spacing: -0.02em; text-transform: none; color: var(--text); margin: 0 0 16px; }
+.vs-subtitle, .picker-title { font-family: var(--font-body); font-weight: 900; letter-spacing: -0.01em; }
+
+/* Puits : un seul niveau de contenant, bord épais, coins presque droits, pas de flou */
+.card {
+  background: var(--card);
+  backdrop-filter: none;
+  border: 2px solid var(--border);
+  border-radius: 4px;
+  padding: 24px;
+}
+.form-card { box-shadow: 8px 8px 0 var(--hard-shadow); }
+.total { background: var(--card); }
+
+/* Champs : carrés, 2px, hauteur confortable */
+input, select { border: 2px solid var(--border); border-radius: 4px; background: var(--bg); min-height: 48px; }
+input:focus, select:focus { outline: 2px solid var(--accent-2); outline-offset: 1px; }
+
+/* Boutons « borne » : fond ember, bord épais, ombre dure qui se plaque au clic */
+button, a.button {
+  font-family: var(--font-body); font-weight: 700;
+  background: var(--accent); color: var(--accent-ink);
+  border: 2px solid var(--text); border-radius: 4px;
+  min-height: 48px; padding: 10px 18px;
+  box-shadow: 4px 4px 0 var(--hard-shadow);
+  transition: translate 90ms ease-out, box-shadow 90ms ease-out;
+  filter: none;
+}
+button:hover:not(:disabled), a.button:hover { translate: -1px -1px; box-shadow: 5px 5px 0 var(--hard-shadow); filter: none; }
+button:active:not(:disabled), a.button:active { translate: 3px 3px; box-shadow: 1px 1px 0 var(--hard-shadow); }
+button.secondary, a.button.secondary { background: transparent; color: var(--text); border-color: var(--text); font-weight: 700; }
+button:disabled { opacity: .55; box-shadow: none; translate: 0 0; }
+
+/* Boutons utilitaires : pas d'ombre (croix, onglets, choix de compte, bascules) */
+button.remove, .tab, .candidate, .theme-toggle, .lang-toggle, .recap-close {
+  box-shadow: none; min-height: 0;
+}
+button.remove { background: transparent; color: var(--muted); border: 2px solid var(--border); min-height: 48px; }
+button.remove:hover, .tab:hover, .candidate:hover, .theme-toggle:hover, .lang-toggle:hover { translate: 0 0; box-shadow: none; }
+.theme-toggle, .lang-toggle { border-radius: 4px; border: 2px solid var(--border); background: var(--card); color: var(--text); }
+.lang-toggle { font-family: var(--font-body); font-weight: 900; letter-spacing: 0; }
+
+/* Choix d'un compte : lignes de menu, la ligne survolée s'allume (« curseur ») */
+.picker { border: 2px solid var(--border); border-radius: 4px; background: var(--bg); }
+.candidate { border: 2px solid var(--border); border-radius: 4px; background: var(--card); color: var(--text); font-weight: 400; }
+.candidate:hover, .candidate:focus-visible { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); transition: background-color 90ms steps(1); }
+.candidate:hover .cand-meta, .candidate:hover .cand-badge, .candidate:focus-visible .cand-meta, .candidate:focus-visible .cand-badge { color: var(--accent-ink); }
+.candidate img { border-radius: 2px; }
+
+/* Messages de statut : carrés, bord coloré */
+.status { border-radius: 4px; border-width: 2px; background: var(--card); }
+
+/* Accueil : liste à cocher et plateformes en étiquettes carrées */
+.hero-points li::before { color: var(--accent-2); }
+.hero-pf { border-radius: 4px; border-width: 2px; background: transparent; font-weight: 700; }
+.wrapped-banner {
+  border-radius: 4px; background: var(--accent-2); color: var(--accent-ink); border: 2px solid var(--accent-2); font-weight: 700;
+}
+.wrapped-banner::before { content: none; }
+:root[data-theme="light"] .wrapped-banner { color: var(--white); }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .wrapped-banner { color: var(--white); } }
+
+/* Grand total : chiffres pixel (Silkscreen, 40px et plus seulement) */
+.total-value { font-family: var(--font-figure); font-weight: 700; letter-spacing: 0; color: var(--accent-2); font-size: clamp(3rem, 9vw, 5rem); }
+.total-label { font-weight: 700; color: var(--text); }
+
+/* Statistiques en « ligne de score » : séparées par des barres verticales, plus de cartes dans la carte */
+.stat-tiles { gap: 0; margin: 12px 0 20px; border-top: 2px solid var(--border); border-bottom: 2px solid var(--border); }
+.stat-tile { background: none; border: 0; border-radius: 0; padding: 12px 14px; }
+.stat-tile:nth-child(odd) { border-right: 2px solid var(--border); }
+.stat-tile:nth-child(-n+2) { border-bottom: 1px solid var(--border); }
+.stat-tile strong { font-family: var(--font-body); font-weight: 900; font-size: 1.6rem; }
+.stat-tile span { font-size: .9rem; }
+.wrapped-btn { background: var(--accent-2); color: var(--accent-ink); border: 2px solid var(--text); }
+:root[data-theme="light"] .wrapped-btn { color: var(--white); }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .wrapped-btn { color: var(--white); } }
+
+/* Barres : carrées, pistes en relief inverse */
+.share { border-radius: 2px; height: 30px; }
+.share-seg, .share-seg:first-child, .share-seg:last-child, .share-seg:only-child { border-radius: 0; }
+.share-label { border-radius: 2px; font-family: var(--font-body); font-weight: 700; }
+.bar-track { background: var(--card-2); border-radius: 0; height: 12px; }
+.bar-fill { border-radius: 0; transition: none; }
+.bar-value { font-weight: 700; color: var(--text); }
+
+/* Podium : plus de cartes imbriquées, la jaquette porte le cadre, le n°1 est la ligne « curseur » */
+.podium-item { background: none; border: 0; border-radius: 0; gap: 0; transition: none; }
+.podium-item:hover { transform: none; }
+.podium-cover { border: 2px solid var(--border); border-radius: 2px; }
+.podium-body { padding: 10px 2px 0; }
+.podium-rank { font-family: var(--font-body); font-weight: 900; color: var(--muted); }
+.podium-name { font-weight: 700; }
+.podium-hours { font-family: var(--font-body); font-weight: 900; font-size: 1.7rem; letter-spacing: -0.02em; }
+.podium-item.first { box-shadow: none; border: 0; }
+.podium-item.first .podium-cover { border-color: var(--accent-2); box-shadow: 6px 6px 0 var(--accent-2); }
+.podium-item.first .podium-rank { color: var(--accent-2); }
+:root[data-theme="light"] .podium-item.first .podium-cover { border-color: var(--accent-text); box-shadow: 6px 6px 0 var(--hard-shadow); }
+:root[data-theme="light"] .podium-item.first .podium-rank { color: var(--accent-text); }
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) .podium-item.first .podium-cover { border-color: var(--accent-text); box-shadow: 6px 6px 0 var(--hard-shadow); }
+  :root:not([data-theme="dark"]) .podium-item.first .podium-rank { color: var(--accent-text); }
+}
+.row-cover { border-radius: 2px; }
+
+/* Liste des jeux : onglets carrés, l'onglet choisi s'allume */
+.tab { border-radius: 4px; border-width: 2px; font-weight: 700; }
+.tab[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.tab[aria-selected="true"] .tab-count { color: var(--accent-ink); }
+th { font-weight: 700; color: var(--muted); font-size: .9rem; }
+td, th { border-bottom-color: var(--border); }
+tbody tr:hover td { background: var(--card-2); }
+.games-note { border-radius: 4px; border-width: 2px; background: var(--card-2); border-color: var(--border); }
+
+/* Info-bulles : carrées, encre */
+[data-tip]::after { border-radius: 2px; background: var(--tip-bg); color: var(--tip-text); box-shadow: 4px 4px 0 var(--hard-shadow); }
+
+/* Carte de soutien : un bandeau ember plein, texte sombre, bouton contour encre */
+.support-card { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); grid-template-columns: 1fr auto; }
+.support-icon { display: none; }
+.support-title { color: var(--accent-ink); font-family: var(--font-display); font-weight: 400; text-transform: uppercase; font-size: 1.35rem; }
+.support-text p { color: var(--accent-ink); font-size: 1rem; }
+.support-btn { background: var(--accent-ink); color: var(--white); border-color: var(--accent-ink); box-shadow: 4px 4px 0 color-mix(in oklab, var(--accent-ink) 45%, transparent); }
+@media (max-width: 600px) { .support-card { grid-template-columns: 1fr; } }
+
+/* Prochain jeu : étiquettes carrées, soulignées acid */
+.next-game { border-radius: 4px; border-width: 2px; background: transparent; border-color: var(--border); font-weight: 700; }
+.next-game:hover { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.next-game:hover::after { color: var(--accent-ink); }
+
+/* Comparaison : deux joueurs, un « VS » carré façon écran de sélection */
+.vs-badge { border-radius: 4px; background: var(--accent); color: var(--accent-ink); font-family: var(--font-display); font-weight: 400; box-shadow: 4px 4px 0 var(--hard-shadow); }
+.vs-total { font-family: var(--font-figure); font-weight: 700; letter-spacing: 0; }
+.vs-tug { height: 16px; }
+.vs-tug .me, .vs-tug .friend { border-radius: 0; }
+.vs-stat { background: none; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; padding: 10px 2px; }
+.vs-bar, .vs-bar span { border-radius: 0; }
+
+/* Liens */
+.footer-links a, .account-row .help a { color: var(--accent-text); text-decoration: underline; text-decoration-thickness: 2px; text-decoration-color: var(--accent-2); text-underline-offset: 3px; }
+
+/* Intro : même écran que la borne */
+#intro { background: var(--bg); }
+.intro-title { font-family: var(--font-display); font-weight: 400; text-transform: uppercase; text-shadow: -1.5px 0 0 var(--crt-r), 1.5px 0 0 var(--crt-c); }
+.intro-logo { filter: none; }
+.intro-logo rect { fill: var(--accent); }
+.intro-bar { border-radius: 0; height: 6px; }
+.intro-bar span { background: var(--accent-2); }
+
+/* Fenêtre du récap */
+#recap-dialog { border-radius: 4px; border: 2px solid var(--border); box-shadow: 8px 8px 0 var(--hard-shadow); }
+#recap-dialog img { border-radius: 2px; }
+
+/* Squelettes : carrés */
+.skel, .skel-total, .skel-tile { border-radius: 2px; }
+
+:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; transition: none; }
+:root[data-theme="light"] :focus-visible { outline-color: var(--accent-text); }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) :focus-visible { outline-color: var(--accent-text); } }
+
+@media (prefers-reduced-motion: reduce) {
+  button, a.button { transition: none; }
+  button:hover:not(:disabled), button:active:not(:disabled), a.button:hover, a.button:active { translate: 0 0; }
+}
+
+/* Retouches Arcade : marque dans le flux (plus de chevauchement), titre équilibré, texture adoucie en clair */
+@media (min-width: 980px) {
+  .brand { position: static; margin-bottom: 28px; }
+  .hero h1 { margin-top: 18px; font-size: clamp(2.2rem, 3.2vw, 2.9rem); }
+}
+header h1 { text-wrap: balance; }
+.wrapped-banner { margin-bottom: 14px; }
+:root[data-theme="light"] .bg-deco { opacity: .45; }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .bg-deco { opacity: .45; } }
+
+/* Couleurs des joueurs en texte : variantes plus foncées en thème clair (contraste ≥ 4,5:1) */
+:root { --me-text: var(--me); --friend-text: var(--friend); }
+:root[data-theme="light"] { --me-text: #1c5fb0; --friend-text: #a82a60; }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) { --me-text: #1c5fb0; --friend-text: #a82a60; } }
+.vs-side.me .vs-name, .vs-val.lead.me, .vs-h.lead.me { color: var(--me-text); }
+.vs-side.friend .vs-name, .vs-val.lead.friend, .vs-h.lead.friend { color: var(--friend-text); }

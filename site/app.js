@@ -109,7 +109,7 @@ function selectAccount(row, account) {
     link.target = "_blank";
     link.rel = "noopener";
     link.textContent = t("account.profile");
-    help.append(" · ", link);
+    help.append(" ", link);
   }
   hidePicker(row);
 }
@@ -169,7 +169,7 @@ function candidateButton(row, c, platform) {
   else img.remove();
   btn.querySelector(".cand-name").textContent = c.name;
   btn.querySelector(".cand-meta").textContent =
-    [...(c.details || []), regionName(c.country), c.createdYear && t("cand.created", c.createdYear)].filter(Boolean).join(" · ") || "—";
+    [...(c.details || []), regionName(c.country), c.createdYear && t("cand.created", c.createdYear)].filter(Boolean).join(", ") || "—";
   btn.querySelector(".cand-badge").textContent = c.gamesPublic
     ? c.badge || t("cand.games", fmt(c.gameCount))
     : pt(platform.id, "privateLabel") || t("cand.private");
@@ -1181,20 +1181,7 @@ function playIntro() {
 }
 
 function buildBackground() {
-  const deco = $(".bg-deco");
-  const spots = [
-    [6, 18], [88, 12], [18, 62], [76, 48], [94, 78], [40, 88], [58, 22], [4, 92], [30, 36], [66, 70], [84, 32], [48, 54],
-  ];
-  spots.forEach(([x, y], i) => {
-    const icon = makeIcon(ALL_ICONS[(i * 5) % ALL_ICONS.length], "bg-icon");
-    icon.style.left = `${x}%`;
-    icon.style.top = `${y}%`;
-    icon.style.setProperty("--size", `${40 + ((i * 37) % 70)}px`);
-    icon.style.setProperty("--dur", `${18 + ((i * 7) % 14)}s`);
-    icon.style.setProperty("--delay", `${-i * 2.3}s`);
-    icon.style.setProperty("--rot", `${(i * 47) % 60 - 30}deg`);
-    deco.append(icon);
-  });
+  // Le fond est une texture d'écran (CSS) : plus de pictogrammes flottants.
   // Logos des plateformes disponibles, sous le texte d'accueil
   $("#hero-platforms").replaceChildren(
     ...PLATFORMS.filter((p) => p.available).map((p) => {
@@ -1214,7 +1201,7 @@ applyStatic();
   const links = [];
   if (DONATE_URL) links.push(Object.assign(document.createElement("a"), { href: DONATE_URL, target: "_blank", rel: "noopener", textContent: t("footer.donate") }));
   if (document.querySelector('link[rel="legal"]')) links.push(Object.assign(document.createElement("a"), { href: `legal.html${LANG === "en" ? "?lang=en" : ""}`, textContent: t("footer.legal") }));
-  links.forEach((a, i) => $("#footer-links").append(...(i ? [" · ", a] : [a])));
+  $("#footer-links").append(...links);
   $("#footer-links").hidden = !links.length;
   const donate = $(".recap-donate");
   if (DONATE_URL) {
