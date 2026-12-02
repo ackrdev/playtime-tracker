@@ -251,6 +251,7 @@ footer { padding-bottom: 40px; font-size: .85rem; }
       "status status status status status status status status status status status status"
       "total total total total total plat plat plat plat plat plat plat"
       "top top top top top top top top top top top top"
+      "support support support support support support support support support support support support"
       "acct acct acct acct acct genre genre genre genre genre genre genre"
       "games games games games games games games games games games games games"
       "compare compare compare compare compare compare compare compare compare compare compare compare";
@@ -260,6 +261,7 @@ footer { padding-bottom: 40px; font-size: .85rem; }
   .area-platform { grid-area: plat; }
   .area-account { grid-area: acct; }
   .area-top { grid-area: top; }
+  .area-support { grid-area: support; }
   .area-genre { grid-area: genre; }
   .area-games { grid-area: games; }
   .area-compare { grid-area: compare; }
@@ -582,3 +584,24 @@ button:focus-visible, a.button:focus-visible, .tab:focus-visible { outline-offse
 .footer-links[hidden] { display: none; }
 .footer-links a { color: var(--accent); text-decoration: none; }
 .footer-links a:hover { text-decoration: underline; }
+
+/* ---------- Carte de soutien (dons) ---------- */
+.support-card[hidden] { display: none; }
+.support-card {
+  display: grid; grid-template-columns: auto 1fr auto; gap: 16px; align-items: center;
+  background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, #f2a600 18%, transparent), transparent 60%),
+    color-mix(in srgb, var(--card) 92%, transparent);
+  border-color: color-mix(in srgb, #f2a600 35%, var(--border));
+}
+.support-icon {
+  display: grid; place-items: center; width: 52px; height: 52px; border-radius: 14px; font-size: 1.6rem;
+  background: color-mix(in srgb, #f2a600 18%, transparent);
+}
+.support-title { margin: 0 0 2px; color: var(--text); text-transform: none; letter-spacing: 0; font-size: 1.05rem; }
+.support-text p { margin: 0; color: var(--muted); font-size: .92rem; }
+.support-btn { white-space: nowrap; padding: 12px 20px; font-size: 1rem; }
+@media (max-width: 600px) {
+  .support-card { grid-template-columns: auto 1fr; }
+  .support-btn { grid-column: 1 / -1; }
+}

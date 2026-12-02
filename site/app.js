@@ -1213,6 +1213,8 @@ applyStatic();
   if (DONATE_URL) {
     donate.href = DONATE_URL;
     donate.hidden = false;
+    $("#support-btn").href = DONATE_URL;
+    $("#support-card").hidden = false;
   }
 }
 document.title = t("doc.title");
