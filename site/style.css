@@ -851,3 +851,12 @@ header h1 { text-wrap: balance; }
 @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) { --me-text: #1c5fb0; --friend-text: #a82a60; } }
 .vs-side.me .vs-name, .vs-val.lead.me, .vs-h.lead.me { color: var(--me-text); }
 .vs-side.friend .vs-name, .vs-val.lead.friend, .vs-h.lead.friend { color: var(--friend-text); }
+
+/* Mobile : la colonne de résultats ne doit jamais s'élargir au contenu (noms de jeux longs, tableau) */
+#results { grid-template-columns: minmax(0, 1fr); }
+#results > * { min-width: 0; }
+@media (min-width: 900px) { #results { grid-template-columns: repeat(12, minmax(0, 1fr)); } }
+.area-games table { table-layout: fixed; }
+.area-games th:first-child, .area-games td.game { width: 58%; }
+.game-cell { min-width: 0; }
+.game-cell > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }

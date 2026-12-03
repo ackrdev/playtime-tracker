@@ -318,8 +318,16 @@ export async function drawWrapped({ total, byGame, genres, platforms, url, year 
 
   // Chiffres clés de l'année
   const block = (y, value, label) => {
+    // Le libellé doit tenir en entier : le chiffre rétrécit si besoin (110px → 70px)
+    ctx.font = `500 34px ${body}`;
+    const labelW = ctx.measureText(label).width;
+    let size = 110;
+    for (; size > 70; size -= 4) {
+      ctx.font = `700 ${size}px ${display}`;
+      if (ctx.measureText(value).width + 24 + labelW <= SW - P * 2) break;
+    }
     ctx.fillStyle = c.text;
-    ctx.font = `700 110px ${display}`;
+    ctx.font = `700 ${size}px ${display}`;
     ctx.fillText(value, P, y);
     const w = ctx.measureText(value).width;
     ctx.fillStyle = c.muted;
