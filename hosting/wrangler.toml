@@ -1,0 +1,14 @@
+# Hébergement du site (dossier site/) sur Cloudflare Workers, à la place de GitHub Pages.
+# Déployé par .github/workflows/site.yml à chaque push sur main touchant site/ ou hosting/.
+name = "hoursplayed-site"
+main = "index.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+# Domaines hoursplayed.app et www.hoursplayed.app rattachés une fois pour toutes
+# (Workers > hoursplayed-site > Domains), hors de ce fichier.
+
+
+[assets]
+directory = "../site"
+binding = "ASSETS"
+run_worker_first = true

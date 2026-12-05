@@ -1,0 +1,25 @@
+name: Site (Cloudflare Workers)
+
+on:
+  push:
+    branches: [main]
+    paths: ["site/**", "hosting/**", ".github/workflows/site.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: site
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Numéro de version dans les liens (évite le cache des navigateurs)
+        run: sed -i "s/__VERSION__/${GITHUB_SHA::8}/g" site/*.html site/*.js
+      - name: Déployer sur Cloudflare
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: hosting
