@@ -10,18 +10,18 @@ Langue de travail avec le propriétaire (ackrdev) : **français**, réponses dir
 - Dépôt **public** : jamais de secret, d'e-mail perso ou de nom réel dans le code ou les commits.
 
 ## Adresses
-- Site : https://hoursplayed.app (ancienne adresse https://ackrdev.github.io/playtime-tracker/ redirigée)
+- Site : https://hoursplayed.app (l'ancienne adresse ackrdev.github.io/playtime-tracker ne fonctionne plus)
 - Relais : https://playtime-tracker-relay.versepro.workers.dev — diagnostic `/api/status` (clés présentes oui/non)
 - Contact public : contact@hoursplayed.app (Cloudflare Email Routing → boîte perso du propriétaire)
 
 ## Architecture
-- `site/` : HTML/CSS/JS sans framework ni build, GitHub Pages, domaine personnalisé (DNS chez Cloudflare, nuage **gris** obligatoire).
+- `site/` : HTML/CSS/JS sans framework ni build, hébergé sur **Cloudflare Workers** (Worker `hoursplayed-site`, config `hosting/` : fichiers statiques + redirection www → domaine principal). Domaines hoursplayed.app et www rattachés au Worker (Workers > hoursplayed-site > Domains), pas d'enregistrement DNS à gérer. GitHub Pages abandonné (pour permettre un dépôt privé).
   - `app.js` (logique), `config.js` (plateformes, `RELAY_URL`, `WRAPPED`, `DONATE_URL`, `AFFILIATE`), `i18n.js` (FR/EN, `t()`, `pt()`, traduction des erreurs du relais), `icons.js` (Simple Icons CC0 + pictos maison), `recap.js` (images canvas : récap 1080×1350 et Wrapped 1080×1920), `legal.html`, `og.png`.
   - `?demo` = données fictives sans relais ; `?lang=en|fr` ; comptes dans l'adresse : `#steam=…&psn=…&vs-xbox=…` (`vs-` = ami à comparer).
 - `worker/` : relais Cloudflare Worker. Une source = `worker/src/sources/<nom>.js` exposant `fetchPlaytime(user, env)` et éventuellement `search(q, env)`, `friends(user, env)`. Routes `/api/<source>?user=`, `/api/<source>/search?q=`, `/api/steam/friends?user=`, `/api/genres?g=…` (≤ 10 jeux), `/api/suggest?genre=…&played=…`, `/api/status`.
   - Cache 1 h par pseudo (`CACHE_VERSION` dans `index.js` : l'augmenter quand le format des réponses change). Pas de cache pour les recherches vides ni les réponses `unavailable`.
   - Format renvoyé : `{ platform, account:{id,name,avatar,url}, games:[{id,name,minutes,icon,cover,lastPlayed}] }`.
-- Déploiement automatique sur push vers `main` : `.github/workflows/pages.yml` (site, remplace `__VERSION__` par le SHA, pause de 15 s avant `deploy-pages` contre une erreur intermittente d'artefact) et `worker.yml` (tests puis wrangler).
+- Déploiement automatique sur push vers `main` : `.github/workflows/site.yml` (site : remplace `__VERSION__` par le SHA puis wrangler 4 dans `hosting/` ; le dépôt des fichiers échoue depuis une session cloud car le proxy remplace le jeton d'envoi, d'où le passage par Actions) et `worker.yml` (tests puis wrangler).
 - Tests : `node --test "worker/test/**/*.test.js"` (48 tests, tous verts).
 
 ## Sources de données
@@ -55,7 +55,7 @@ Pas de source possible : launcher Epic, EA, launcher Battle.net, Switch (temps n
 - Pousser sur `main-fbbn0o` **et** `main` (`git push origin HEAD:main-fbbn0o HEAD:main`) ; `main` déclenche les déploiements.
 
 ## Environnement cloud
-- Environnement « playtime-tracker » : réseau limité au relais, à ackrdev.github.io et hoursplayed.app (+ registres de paquets). Les autres hôtes (images Steam/PSN/Xbox, sites tiers) se demandent ponctuellement puis se retirent.
+- Environnement « playtime-tracker » : réseau limité au relais, à ackrdev.github.io et hoursplayed.app (+ registres de paquets). Clé API Cloudflare (accès complet au compte, choix du propriétaire) injectée par le proxy pour api.cloudflare.com : DNS, Workers, Analytics, Email Routing gérables par Claude. Les autres hôtes (images Steam/PSN/Xbox, sites tiers) se demandent ponctuellement puis se retirent.
 - Le conteneur est éphémère : tout ce qui doit durer doit être commité et poussé.
 
 ## Pistes en attente

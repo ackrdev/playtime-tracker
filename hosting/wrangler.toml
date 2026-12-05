@@ -3,7 +3,7 @@
 name = "hoursplayed-site"
 main = "index.js"
 compatibility_date = "2026-11-01"
-workers_dev = true
+workers_dev = false
 # Domaines hoursplayed.app et www.hoursplayed.app rattachés une fois pour toutes
 # (Workers > hoursplayed-site > Domains), hors de ce fichier.
 
