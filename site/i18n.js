@@ -137,7 +137,7 @@ const DICT = {
     "lang.switch": "English version",
     "relay.missing": 'Le relais n\'est pas encore configuré (<code>site/config.js</code>). <a href="?demo">Voir la démo avec des données fictives</a>.',
     "error.http": (n) => `Erreur ${n}`,
-    "footer": "Seules les données publiques des plateformes sont utilisées. Les heures sont mises en cache 1 h.",
+    "footer": "Seules les données publiques des plateformes sont utilisées. Les heures sont mises en cache 1 h. test",
     "recap.dialog": "Ton récap en image",
     "recap.creating": "Création de l'image…",
     "recap.download": "Télécharger l'image",
